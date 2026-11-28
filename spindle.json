@@ -1,10 +1,10 @@
 {
   "version": "1.5.2-secondaryonly.2",
-  "name": "Silly Sim Tracker",
+  "name": "Silly Sim Tracker - Thanatos Edition",
   "identifier": "silly_sim_tracker",
   "author": "Prolix",
-  "github": "https://github.com/prolix-oc/Lumiverse-SimTracker",
-  "homepage": "https://github.com/prolix-oc/Lumiverse-SimTracker",
+  "github": "https://github.com/smeikle82/Lumiverse-SimTracker",
+  "homepage": "https://github.com/smeikle82/Lumiverse-SimTracker",
   "description": "Lumiverse extension for rendering tracker cards using data that the LLM supplies in-message.",
   "permissions": [
     "interceptor",

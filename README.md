@@ -4,11 +4,12 @@
 
 A Lumiverse extension that renders visually rich tracker cards from structured data embedded in character messages. Built for dating sims, RPGs, slice-of-life roleplay, or any scenario where you want to track character stats, relationships, biology, and story progression at a glance.
 
-![Silly Sim Tracker Demo](screenshots/2char.png)
+This is a forked version of Sim-Tracker. Credit for the original and idea go to: prolix-oc
+Original Sim-Tracker: https://github.com/prolix-oc/Lumiverse-SimTracker
 
 ## Installation
 
-1. **Copy the repo URL**: `https://github.com/prolix-oc/Lumiverse-SimTracker`
+1. **Copy the repo URL**: `https://github.com/smeikle82/Lumiverse-SimTracker`
 2. **Open Lumiverse → Extensions** (puzzle-piece icon).
 3. **Click Install**, paste the URL, and confirm.
 4. The extension appears in your installed list, and a configuration panel is available from the Extensions drawer.
