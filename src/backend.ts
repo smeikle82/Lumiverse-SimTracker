@@ -115,13 +115,12 @@ let activeSimTrackerMacroContent = "";
 let firstMessageFertilityHint = "";
 
 /**
- * Last chat id the extension saw activity on. The interceptor signature
- * (`context: unknown`) doesn't contractually expose the chat id, so we
- * mirror it from `GENERATION_STARTED` (which does carry it) and from
- * any other event that surfaces a chat id. Used as a fallback when the
- * interceptor context can't be parsed.
+ * The UI-selected chat controls globally registered macros. Generation
+ * events can arrive for background/in-flight work, so a separate hint is
+ * used when the interceptor context doesn't carry its own chat id.
  */
 let activeChatId: string | null = null;
+let generationChatId: string | null = null;
 
 type TrackerHistoryEntry = {
   messageId: string;
@@ -601,6 +600,34 @@ function getChatTrackerHistory(chatId: string | null): TrackerHistoryEntry[] {
   return chatTrackerHistory.get(chatId) || [];
 }
 
+/**
+ * The macro registry is global, but its value must always describe the chat
+ * currently selected in the UI. Never copy a tracker from another chat here.
+ * A cache miss intentionally clears the macro until history is hydrated.
+ */
+function syncActiveChatTrackerMacro(): void {
+  const history = getChatTrackerHistory(activeChatId);
+  lastSimStats = history.length > 0 ? history[history.length - 1].payload : "{}";
+  spindle.updateMacroValue("last_sim_stats", formatTrackerForPrompt(lastSimStats));
+}
+
+/** Immediately discard the previous chat's macro, even while the new chat is loading. */
+function activateTrackerChat(chatId: string | null): void {
+  activeChatId = chatId;
+  syncActiveChatTrackerMacro();
+}
+
+/** Ignore slow reads that finish after the user has switched chats again. */
+async function hydrateActiveChatTrackerMacro(chatId: string, minimumEntries = 2): Promise<void> {
+  await rehydrateChatTrackerHistory(chatId, minimumEntries);
+  if (activeChatId === chatId) syncActiveChatTrackerMacro();
+}
+
+/** History writes from background secondary jobs never replace another chat's macro. */
+function syncTrackerMacroIfActive(chatId: string | null): void {
+  if (chatId && chatId === activeChatId) syncActiveChatTrackerMacro();
+}
+
 // Local compatibility adapter: older SDK typings do not expose lean reads.
 // Never send these options to a host that has not advertised support.
 type TrackerHistoryMessage = { id: string; content: string; index_in_chat?: number };
@@ -1022,6 +1049,200 @@ function parseTrackerPayload(raw: string): Record<string, unknown> | null {
 }
 
 /**
+ * Validate a generated snapshot against the currently selected preset.
+ *
+ * Newer custom presets may declare field `type`, `itemSchema`, `required`,
+ * and `nullable`. Older bundled presets contain only key/description, so
+ * only their universally established tracker envelope is mandatory; don't
+ * invent field requirements from descriptions or inference heuristics.
+ *
+ * For presets declaring a "Required ... JSON shape" in their own sysPrompt,
+ * the provided example supplies nested required keys and structural types.
+ * This remains preset-defined, rather than baking Nightfall's schema into
+ * the extension.
+ */
+type TrackerSchemaField = {
+  key?: string;
+  description?: string;
+  type?: string;
+  itemSchema?: unknown;
+  required?: boolean;
+  nullable?: boolean;
+};
+
+function isTrackerRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function requiredShapeFromPrompt(prompt: string): Record<string, unknown> | null {
+  const section = /(?:^|\n)#{1,6}\s+Required\s+(?:complete\s+)?JSON\s+shape[^\n]*\n/i.exec(prompt);
+  if (!section) return null;
+  const sectionEnd = section.index + section[0].length;
+  const opening = prompt.indexOf("{", sectionEnd);
+  if (opening < 0 || opening - sectionEnd > 240) return null;
+  // Find the full JSON example without mistaking braces inside strings for
+  // delimiters, and without parsing arbitrary prompt prose as JSON.
+  let depth = 0;
+  let quoted = false;
+  let escaped = false;
+  for (let i = opening; i < prompt.length && i - opening < 40000; i += 1) {
+    const ch = prompt[i];
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') quoted = false;
+      continue;
+    }
+    if (ch === '"') quoted = true;
+    else if (ch === "{") depth += 1;
+    else if (ch === "}" && --depth === 0) {
+      try {
+        const example = JSON.parse(prompt.slice(opening, i + 1)) as unknown;
+        return isTrackerRecord(example) ? example : null;
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+function checkExampleStructure(
+  value: unknown, example: unknown, path: string, issues: string[],
+): void {
+  if (issues.length >= 12 || example === null) return; // null is an allowed placeholder.
+  if (Array.isArray(example)) {
+    if (!Array.isArray(value)) {
+      issues.push(`${path} must be an array`);
+      return;
+    }
+    // A nonempty sample array describes item structure, NOT a minimum count.
+    if (example.length) value.forEach((item, index) => {
+      checkExampleStructure(item, example[0], `${path}[${index}]`, issues);
+    });
+    return;
+  }
+  if (isTrackerRecord(example)) {
+    if (!isTrackerRecord(value)) {
+      issues.push(`${path} must be an object`);
+      return;
+    }
+    for (const [key, sample] of Object.entries(example)) {
+      const fieldPath = `${path}.${key}`;
+      if (!Object.prototype.hasOwnProperty.call(value, key)) {
+        issues.push(`${fieldPath} is missing`);
+      } else {
+        checkExampleStructure(value[key], sample, fieldPath, issues);
+      }
+      if (issues.length >= 12) return;
+    }
+    return;
+  }
+  if (typeof value !== typeof example) {
+    issues.push(`${path} must be ${typeof example}`);
+  }
+}
+
+function trackerFieldAllowsNull(field: TrackerSchemaField): boolean {
+  if (typeof field.nullable === "boolean") return field.nullable;
+  return /\bnull\b/i.test(field.description || "");
+}
+
+function checkFieldType(value: unknown, field: TrackerSchemaField, path: string, issues: string[]): void {
+  if (issues.length >= 12) return;
+  const type = (field.type || (field.itemSchema ? "array" : "")).toLowerCase();
+  if (!type) return; // Older presets have no explicit type metadata.
+  if (value === null) {
+    if (trackerFieldAllowsNull(field)) return;
+    issues.push(`${path} cannot be null`);
+    return;
+  }
+  const matches = type === "array" ? Array.isArray(value)
+    : type === "object" ? isTrackerRecord(value)
+    : type === "number" || type === "integer" ? typeof value === "number" && Number.isFinite(value) && (type !== "integer" || Number.isInteger(value))
+    : type === "boolean" ? typeof value === "boolean"
+    : type === "string" ? typeof value === "string"
+    : true; // Unknown types are intentionally not guessed.
+  if (!matches) {
+    issues.push(`${path} must be ${type}${trackerFieldAllowsNull(field) ? " or null" : ""}`);
+    return;
+  }
+  if (!Array.isArray(value) || !field.itemSchema) return;
+  if (typeof field.itemSchema === "string") {
+    const itemType = field.itemSchema;
+    value.forEach((item, index) => checkFieldType(item, { type: itemType }, `${path}[${index}]`, issues));
+  } else if (Array.isArray(field.itemSchema)) {
+    value.forEach((item, index) => {
+      if (!isTrackerRecord(item)) {
+        issues.push(`${path}[${index}] must be an object`);
+        return;
+      }
+      for (const child of field.itemSchema as TrackerSchemaField[]) {
+        if (!child || typeof child.key !== "string") continue;
+        const childPath = `${path}[${index}].${child.key}`;
+        if (!Object.prototype.hasOwnProperty.call(item, child.key)) {
+          if (child.required !== false) issues.push(`${childPath} is missing`);
+        } else {
+          checkFieldType(item[child.key], child, childPath, issues);
+        }
+        if (issues.length >= 12) return;
+      }
+    });
+  }
+}
+
+function lookupFieldValue(root: Record<string, unknown>, path: string): { exists: boolean; value?: unknown } {
+  let current: unknown = root;
+  for (const part of path.split(".")) {
+    if (!isTrackerRecord(current) || !Object.prototype.hasOwnProperty.call(current, part)) {
+      return { exists: false };
+    }
+    current = current[part];
+  }
+  return { exists: true, value: current };
+}
+
+function validateTrackerForPreset(parsed: unknown, preset: TemplatePreset = getActivePreset()): string[] {
+  const issues: string[] = [];
+  if (!isTrackerRecord(parsed)) return ["Tracker root must be an object"];
+  // All supported SimTracker presets use this envelope, independent of their
+  // character-specific fields. Do not hardcode one preset's nested schema.
+  if (!isTrackerRecord(parsed.worldData)) issues.push("worldData must be an object");
+  if (!Array.isArray(parsed.characters)) issues.push("characters must be an array");
+  if (issues.length) return issues;
+  for (const [index, character] of (parsed.characters as unknown[]).entries()) {
+    if (!isTrackerRecord(character)) issues.push(`characters[${index}] must be an object`);
+    else if (typeof character.name !== "string" || !character.name.trim()) {
+      issues.push(`characters[${index}].name must be a nonempty string`);
+    }
+  }
+  const requiredExample = requiredShapeFromPrompt(preset.sysPrompt || "");
+  if (requiredExample) checkExampleStructure(parsed, requiredExample, "tracker", issues);
+  const fields = Array.isArray(preset.customFields) ? preset.customFields as TrackerSchemaField[] : [];
+  for (const field of fields) {
+    if (issues.length >= 12) break;
+    if (!field || typeof field.key !== "string" || !field.key.trim()) continue;
+    const rawPath = field.key.trim();
+    const isWorldField = rawPath.startsWith("worldData.");
+    const localPath = isWorldField ? rawPath.slice("worldData.".length)
+      : rawPath.replace(/^characters\[\]\./i, "").replace(/^character\./i, "");
+    const entries = isWorldField ? [{ root: parsed.worldData as Record<string, unknown>, prefix: "worldData" }]
+      : (parsed.characters as unknown[]).filter(isTrackerRecord).map((root, index) => ({ root, prefix: `characters[${index}]` }));
+    for (const { root, prefix } of entries) {
+      const found = lookupFieldValue(root, localPath);
+      const label = `${prefix}.${localPath}`;
+      if (!found.exists) {
+        if (field.required === true) issues.push(`${label} is missing`);
+      } else {
+        checkFieldType(found.value, field, label, issues);
+      }
+      if (issues.length >= 12) break;
+    }
+  }
+  return [...new Set(issues)].slice(0, 12);
+}
+
+/**
  * Render tracker data as a compact Markdown tree for prompt context. Tracker
  * payloads remain JSON/YAML everywhere they need to be parsed or persisted;
  * this representation is only used at the point where data enters an LLM
@@ -1387,8 +1608,10 @@ async function mutateChatForCommand(
   const updatedContent = replaceTrackerBlock(latestTrackerMessage.content, config.codeBlockIdentifier, replacement);
   await spindle.chat.updateMessage(ctx.chatId, latestTrackerMessage.id, { content: updatedContent });
 
-  lastSimStats = targetFormat === "yaml" ? stringifyYaml(parsed) : JSON.stringify(parsed, null, 2);
-  pushMacroValues();
+  recordChatTracker(ctx.chatId, latestTrackerMessage.id,
+    targetFormat === "yaml" ? stringifyYaml(parsed) : JSON.stringify(parsed, null, 2),
+    undefined);
+  syncTrackerMacroIfActive(ctx.chatId);
   await trackEvent(
     command === "/sst-convert" ? "sst.command.convert" : "sst.command.regen",
     { mode: "chat_mutation", format: targetFormat },
@@ -1724,8 +1947,8 @@ spindle.on("MESSAGE_SENT", (payload: unknown, userId?: string) => {
     if (typeof message !== "string") return;
 
     if (ctx.chatId) {
-      activeChatId = ctx.chatId;
-      void rehydrateChatTrackerHistory(ctx.chatId);
+      if (!activeChatId) activateTrackerChat(ctx.chatId);
+      void hydrateActiveChatTrackerMacro(ctx.chatId);
     }
 
     const commandResult = await handleSlashCommand(message, ctx);
@@ -1744,9 +1967,8 @@ spindle.on("MESSAGE_SENT", (payload: unknown, userId?: string) => {
 
     const sim = extractTrackerPayloadFromMessage(message);
     if (sim) {
-      lastSimStats = sim;
       recordChatTracker(ctx.chatId, ctx.messageId, sim, ctx.index);
-      pushMacroValues();
+      syncTrackerMacroIfActive(ctx.chatId);
       await trackEvent("sst.tracker.detected", { identifier: config.codeBlockIdentifier }, ctx.chatId ? { chatId: ctx.chatId } : undefined);
     }
   })();
@@ -1756,19 +1978,19 @@ spindle.on("MESSAGE_EDITED", (payload: unknown, userId?: string) => {
   void (async () => {
     await ensureConfigForUser(userId);
     const ctx = readMessageContext(payload);
-    if (ctx.chatId) activeChatId = ctx.chatId;
+    if (ctx.chatId && !activeChatId) activateTrackerChat(ctx.chatId);
     if (typeof ctx.content !== "string") return;
     const sim = extractTrackerPayloadFromMessage(ctx.content);
     if (sim) {
-      lastSimStats = sim;
       recordChatTracker(ctx.chatId, ctx.messageId, sim, ctx.index);
-      pushMacroValues();
+      syncTrackerMacroIfActive(ctx.chatId);
       await trackEvent("sst.tracker.detected", { identifier: config.codeBlockIdentifier, source: "message_edited" }, ctx.chatId ? { chatId: ctx.chatId } : undefined);
       return;
     }
     // Edit removed the tracker (e.g. swipe to a variant without one) — drop
     // the side-channel entry so stale data doesn't leak into generation.
     forgetChatTracker(ctx.chatId, ctx.messageId);
+    syncTrackerMacroIfActive(ctx.chatId);
   })();
 });
 
@@ -1779,7 +2001,7 @@ const onTrackerSwipe = (payload: unknown, userId?: string) => {
     const obj = payload as Record<string, unknown>;
 
     const chatId = typeof obj.chatId === "string" ? obj.chatId : null;
-    if (chatId) activeChatId = chatId;
+    if (chatId && !activeChatId) activateTrackerChat(chatId);
     const message = obj.message && typeof obj.message === "object"
       ? (obj.message as Record<string, unknown>)
       : null;
@@ -1816,8 +2038,7 @@ const onTrackerSwipe = (payload: unknown, userId?: string) => {
       // tracker data that actually matches the on-screen narrative rather
       // than whichever variant was last recorded.
       recordChatTracker(chatId, messageId, payloadText, typeof message.index_in_chat === "number" ? message.index_in_chat : undefined);
-      lastSimStats = payloadText;
-      pushMacroValues();
+      syncTrackerMacroIfActive(chatId);
     } else {
       // The active swipe has no tracker tag. Drop the side-channel entry
       // for this message so it isn't used as "prior state" for the next
@@ -1826,6 +2047,7 @@ const onTrackerSwipe = (payload: unknown, userId?: string) => {
       // M(n)'s stale entry we guarantee the new generation references the
       // previous message's tracker, not the previous swipe's.
       forgetChatTracker(chatId, messageId);
+      syncTrackerMacroIfActive(chatId);
     }
 
     await trackEvent(
@@ -1867,11 +2089,8 @@ spindle.on("MESSAGE_TAG_INTERCEPTED", (payload: unknown, userId?: string) => {
     const history = getChatTrackerHistory(chatId);
     const latest = history[history.length - 1];
     if (!latest || latest.messageId !== messageId || (latest.sourcePayload ?? latest.payload) === content) return;
-    if (chatId) activeChatId = chatId;
-
-    lastSimStats = content;
     recordChatTracker(chatId, messageId, content, latest.index);
-    pushMacroValues();
+    syncTrackerMacroIfActive(chatId);
     await trackEvent("sst.tracker.detected", { identifier: config.codeBlockIdentifier, source: "message_tag_intercepted" });
   })();
 });
@@ -1955,25 +2174,35 @@ function sanitizeSysPromptForWireFormat(base: string, tagName: string, identifie
 }
 
 /**
- * Appended to every assembled tracker prompt (primary macro and secondary
- * generation) so the LLM omits fields that cannot apply to a character —
- * e.g. female-only groups on male characters — instead of spending tokens
- * per turn on zero/default placeholders.
+ * Anatomy applicability rules are valid only for schemas that explicitly
+ * describe anatomy-dependent fields. General-purpose presets such as
+ * Nightfall have no sex-specific groups, and these rules otherwise contradict
+ * their complete-snapshot requirements and may cause tracker omission.
  *
- * Templates routinely demand a "full schema, every turn" and the
- * `{{sim_format}}` example block shows every field on one character, both
- * of which pull toward emitting the entire schema. This block is appended
- * AFTER the template body so it wins on recency, and it explicitly names
- * the behaviors it must override (full-schema rules, "0 for others"
- * defaults, carrying fields forward from the previous state's baseline).
- *
- * Mostly worded template-agnostically: it must make sense for bundled
- * presets and user-imported templates alike, so the anatomy gate defers to
- * whatever applicability markers the schema itself carries ("female /
- * futanari", "0 without a prostate", …). The one deliberate exception is
- * naming universal bodily functions (bladder, anal) as always-present:
- * anatomy is the ONLY omission criterion, so scene-irrelevant groups keep
- * emitting their defaults every turn.
+ * Allow an explicit opt-in/out in extension metadata; otherwise require both
+ * an anatomy discriminator + anatomy-specific custom fields, or the explicit
+ * male/female applicability group headings used by anatomy-aware templates.
+ */
+function presetUsesAnatomyApplicability(preset: TemplatePreset): boolean {
+  if (preset.extSettings?.anatomyApplicability === true) return true;
+  if (preset.extSettings?.anatomyApplicability === false) return false;
+
+  const fields = new Set((preset.customFields || [])
+    .map((field) => typeof field?.key === "string" ? field.key.trim().toLowerCase() : "")
+    .filter(Boolean));
+  const hasAnatomyFields = Array.from(fields).some((key) =>
+    /^(?:vag(?:ina|inal)?|clit(?:oral)?|penis|penile|semen|sperm|male_fertility|refractory|breast|nipple|milk|labia|cervix|uterus|ovary|testis|testicle|prostate)(?:_|$)/.test(key),
+  );
+  if (fields.has("sex") && hasAnatomyFields) return true;
+
+  const prompt = preset.sysPrompt || "";
+  return /\bfemale\s*\/\s*futanari\b/i.test(prompt)
+    && /\bmale\s*\/\s*futanari\b/i.test(prompt);
+}
+
+/**
+ * A last-resort applicability reminder used only for anatomy-aware presets.
+ * Never add this to a preset without such fields.
  */
 const FIELD_APPLICABILITY_DIRECTIVE = [
   "### FIELD APPLICABILITY — OMIT FIELDS THAT CANNOT APPLY",
@@ -1993,7 +2222,28 @@ const FIELD_APPLICABILITY_DIRECTIVE = [
  * them instantly without an RPC roundtrip to the worker.
  */
 function pushMacroValues(): void {
-  // sim_format
+  // A global macro registry needs an active-chat value, never the last write
+  // made by any chat's generation, swipe, or background completion.
+  syncActiveChatTrackerMacro();
+  // The primary RP model is narrative-only whenever secondary generation is
+  // enabled. Keep the macro registered (existing RP presets reference it), but
+  // do not feed the primary model schema, examples, or generation directives.
+  // The active preset's *full* sysPrompt remains exclusive to the secondary call.
+  if (config.useSecondaryLLM) {
+    spindle.updateMacroValue("sim_format", "");
+    const primaryInstruction = [
+      "SIMTRACKER SECONDARY-ONLY MODE:",
+      "A separate secondary LLM generates the tracker automatically after this reply.",
+      "Do not write, update, or output tracker data yourself.",
+      "Do not emit tracker tags, JSON/YAML, tracker snapshots, or tracker headings.",
+      "Respond with the in-character narrative only; continuity references are input data, not output instructions.",
+    ].join("\n");
+    activeSimTrackerMacroContent = primaryInstruction;
+    spindle.updateMacroValue("sim_tracker", primaryInstruction);
+    return;
+  }
+
+  // Main-model tracker generation is retained when secondary LLM is disabled.
   const fmt = buildExampleTrackerBlock(config.trackerFormat, config.codeBlockIdentifier);
   spindle.updateMacroValue("sim_format", fmt);
 
@@ -2003,35 +2253,36 @@ function pushMacroValues(): void {
   // ignored anything outside the bundled defaults.
   const tag = sanitizeTagName(config.trackerTagName);
   const id = sanitizeIdentifier(config.codeBlockIdentifier);
-  const rawBase = getActivePreset().sysPrompt || "";
+  const preset = getActivePreset();
+  const rawBase = preset.sysPrompt || "";
   const base = sanitizeSysPromptForWireFormat(rawBase, tag, id);
   const directive = [
     "IMPORTANT OUTPUT FORMAT:",
     "Do not emit markdown code fences for tracker data.",
     "Emit a single XML block using this exact wrapper:",
     `<${tag} type="${id}">`,
-    "{...tracker JSON or YAML...}",
+    config.trackerFormat === "json" ? "{...valid JSON tracker object...}" : "...valid YAML tracker mapping...",
     `</${tag}>`,
     "Narrative text must remain outside the tracker tag.",
+    "Any roleplay reply-length limit applies to narrative text only, not to this required tracker block.",
+    "Historical tracker snapshots are continuity references, not schema: omit any records or fields forbidden by the active preset.",
   ].join("\n");
   let simTracker = base
     ? directive + "\n\n" + base.replace(/\{\{sim_format\}\}/g, fmt)
     : directive + "\n\n" + fmt;
-  // Appended after the template body so it wins on recency against any
-  // "full schema, every turn" rule the template opens with.
-  simTracker += "\n\n" + FIELD_APPLICABILITY_DIRECTIVE;
+  // Do not override complete-snapshot schemas with unrelated anatomy rules.
+  if (presetUsesAnatomyApplicability(preset)) {
+    simTracker += "\n\n" + FIELD_APPLICABILITY_DIRECTIVE;
+  }
   if (firstMessageFertilityHint) {
     simTracker += "\n\n" + firstMessageFertilityHint;
   }
   activeSimTrackerMacroContent = simTracker;
   spindle.updateMacroValue("sim_tracker", simTracker);
 
-  // last_sim_stats — expose a prompt-efficient Markdown view while keeping
-  // lastSimStats itself in its parseable JSON/YAML form for commands.
-  spindle.updateMacroValue("last_sim_stats", formatTrackerForPrompt(lastSimStats || "{}"));
 }
 
-// ── Secondary LLM Generation ─────────────────────────────────────────
+// ── Secondary-only LLM Generation ─────────────────────────────────────
 //
 // We run at most one secondary generation at a time per backend, serialized
 // through a Promise chain. Earlier versions used a `secondaryGenerationInProgress`
@@ -2042,7 +2293,7 @@ function pushMacroValues(): void {
 let secondaryGenerationChain: Promise<void> = Promise.resolve();
 const queuedSecondaryJobs = new Set<string>();
 
-function enqueueSecondaryGeneration(chatId: string, messageId: string): Promise<void> {
+function enqueueSecondaryGeneration(chatId: string, messageId: string, replaceExisting = false): Promise<void> {
   const key = `${chatId}::${messageId}`;
   // Drop duplicate requests for the same (chat, message) while one is queued.
   // The in-flight job's pre-flight `extractTrackerPayloadFromMessage` check
@@ -2051,7 +2302,7 @@ function enqueueSecondaryGeneration(chatId: string, messageId: string): Promise<
   queuedSecondaryJobs.add(key);
   secondaryGenerationChain = secondaryGenerationChain
     .catch(() => undefined)
-    .then(() => generateTrackerWithSecondaryLLM(chatId, messageId))
+    .then(() => generateTrackerWithSecondaryLLM(chatId, messageId, replaceExisting))
     .catch((err) => {
       spindle.log.error(`Queued secondary LLM generation failed: ${err instanceof Error ? err.message : String(err)}`);
     })
@@ -2103,16 +2354,34 @@ async function commitTrackerAppend(
   targetMessage: { id: string; content: string; index_in_chat?: number },
   parsed: Record<string, unknown>,
   via: string,
+  replaceExisting = false,
+  preset: TemplatePreset = getActivePreset(),
 ): Promise<void> {
+  if (getActivePreset().id !== preset.id) {
+    throw new Error("The active tracker preset changed during generation; original content was preserved. Please retry.");
+  }
+  const issues = validateTrackerForPreset(parsed, preset);
+  if (issues.length) throw new Error(`Tracker failed preset schema validation: ${issues.join("; ")}`);
+  // Do not overwrite user edits or an intervening swipe while the secondary
+  // request is in flight. The actual host update is then a single write.
+  const latest = (await spindle.chat.getMessages(chatId)).find((message) => message.id === targetMessage.id);
+  if (!latest || latest.content !== targetMessage.content) {
+    throw new Error("The target message changed during tracker generation; original content was preserved. Please retry.");
+  }
   const trackerBlock = formatTrackerPayload(parsed, config.trackerFormat, config.codeBlockIdentifier);
-  const updatedContent = `${targetMessage.content.trimEnd()}\n\n${trackerBlock}`;
+  const base = replaceExisting
+    ? targetMessage.content.replace(buildTrackerTagRegex(config.trackerTagName, "gi"), "")
+      .replace(buildTrackerFenceRegex(config.codeBlockIdentifier, "gi"), "")
+      .replace(/\n{3,}/g, "\n\n").trimEnd()
+    : targetMessage.content.trimEnd();
+  const updatedContent = `${base}\n\n${trackerBlock}`;
   await spindle.chat.updateMessage(chatId, targetMessage.id, { content: updatedContent });
 
-  lastSimStats = config.trackerFormat === "yaml"
+  const committedTracker = config.trackerFormat === "yaml"
     ? stringifyYaml(parsed)
     : JSON.stringify(parsed, null, 2);
-  recordChatTracker(chatId, targetMessage.id, lastSimStats, targetMessage.index_in_chat);
-  pushMacroValues();
+  recordChatTracker(chatId, targetMessage.id, committedTracker, targetMessage.index_in_chat);
+  syncTrackerMacroIfActive(chatId);
 
   spindle.log.info(`Tracker append complete via ${via}`);
   spindle.sendToFrontend({
@@ -2124,7 +2393,7 @@ async function commitTrackerAppend(
   }, activeUserId || undefined);
 }
 
-async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: string): Promise<void> {
+async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: string, replaceExisting = false): Promise<void> {
   if (!config.useSecondaryLLM) return;
   if (!hasPermission("generation")) {
     spindle.log.warn("Secondary LLM generation requires 'generation' permission");
@@ -2154,16 +2423,24 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
 
     const targetMessage = messages.find((m) => m.id === targetMessageId);
     if (!targetMessage || targetMessage.role !== "assistant") return;
-    if (extractTrackerPayloadFromMessage(targetMessage.content)) return;
+    if (!replaceExisting && extractTrackerPayloadFromMessage(targetMessage.content)) return;
 
     const preset = getActivePreset();
     const systemPrompt = preset.sysPrompt || "";
     const formatExample = buildExampleTrackerBlock(config.trackerFormat, config.codeBlockIdentifier);
     let processedPrompt = systemPrompt.replace(/\{\{sim_format\}\}/g, formatExample);
-    // Same applicability filter the primary macro carries, so the secondary
-    // LLM prunes inapplicable fields (including ones it would otherwise
-    // carry forward from the previous-state baseline below).
-    processedPrompt += "\n\n" + FIELD_APPLICABILITY_DIRECTIVE;
+    // Use anatomy filtering only when this preset actually defines anatomy-
+    // dependent fields; Nightfall and similar schemas must remain untouched.
+    if (presetUsesAnatomyApplicability(preset)) {
+      processedPrompt += "\n\n" + FIELD_APPLICABILITY_DIRECTIVE;
+    }
+    processedPrompt += "\n\nHistorical tracker states are continuity references, not schema. Omit records or fields forbidden by the active preset.";
+    // In secondary-only mode the first-message cycle hint cannot travel
+    // through the primary {{sim_tracker}} macro. Keep it on the secondary
+    // prompt, but ONLY for anatomy-aware presets.
+    if (firstMessageFertilityHint && presetUsesAnatomyApplicability(preset)) {
+      processedPrompt += "\n\n" + firstMessageFertilityHint;
+    }
 
     const tagName = sanitizeTagName(config.trackerTagName);
     const identifier = config.codeBlockIdentifier;
@@ -2258,7 +2535,7 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
             if (gate === "fast") {
               const result = applyFastLaneAnswers(previousPayload, plan.directives, answers, config.typeSafeConfidenceFloor);
               if (result.changed.length > 0) {
-                await commitTrackerAppend(chatId, targetMessage, result.payload, "typesafe-fast-lane");
+                await commitTrackerAppend(chatId, targetMessage, result.payload, "typesafe-fast-lane", replaceExisting, preset);
                 await trackEvent("sst.typesafe.fast_append", { changed: result.changed }, { chatId });
                 return;
               }
@@ -2378,6 +2655,17 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
       return;
     }
 
+    const schemaIssues = validateTrackerForPreset(parsed, preset);
+    if (schemaIssues.length) {
+      const message = `Generated tracker failed active preset schema validation: ${schemaIssues.join("; ")}`;
+      spindle.log.warn(message);
+      spindle.sendToFrontend(
+        { type: "secondary_generation_error", message, chatId, messageId: targetMessageId },
+        activeUserId || undefined,
+      );
+      return;
+    }
+
     // ── TypeSafe verification (post-generation gate) ──────────────────
     //
     // One fan-out of per-field nouls checks the generated payload against
@@ -2419,7 +2707,7 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
       }
     }
 
-    await commitTrackerAppend(chatId, targetMessage, parsed, "secondary-llm");
+    await commitTrackerAppend(chatId, targetMessage, parsed, "secondary-llm", replaceExisting, preset);
     await trackEvent("sst.secondary_generation.complete", {
       connectionId: config.secondaryLLMConnectionId,
       model: config.secondaryLLMModel,
@@ -2503,14 +2791,18 @@ function buildFirstMessageHint(bias: FertilityCycleBias): string {
 // this as the trigger to prime the side-channel for chats the extension
 // hasn't observed activity on yet (e.g. first generation after reload).
 spindle.on("GENERATION_STARTED", (payload: unknown, userId?: string) => {
+  // This event identifies the chat being generated. Clear another chat's
+  // macro *before* async configuration/history reads begin.
+  const obj = payload && typeof payload === "object" ? payload as Record<string, unknown> : null;
+  const chatId = obj && typeof obj.chatId === "string" ? obj.chatId : null;
+  if (chatId) {
+    generationChatId = chatId;
+    if (!activeChatId) activateTrackerChat(chatId);
+  }
   void (async () => {
     await ensureConfigForUser(userId);
-    if (!payload || typeof payload !== "object") return;
-    const obj = payload as Record<string, unknown>;
-    const chatId = typeof obj.chatId === "string" ? obj.chatId : null;
     if (!chatId) return;
-    activeChatId = chatId;
-    await rehydrateChatTrackerHistory(chatId);
+    await hydrateActiveChatTrackerMacro(chatId, trackerHistoryLimit());
 
     // Brand-new chat: exactly one user message and no tracker history yet.
     // Bake the fertility-cycle seed hint into the {{sim_tracker}} macro so it
@@ -2534,19 +2826,19 @@ spindle.on("GENERATION_STARTED", (payload: unknown, userId?: string) => {
 });
 
 spindle.on("CHAT_SWITCHED", (payload: unknown, userId?: string) => {
+  const obj = payload && typeof payload === "object" ? payload as Record<string, unknown> : null;
+  const chatId = obj && typeof obj.chatId === "string"
+    ? obj.chatId
+    : obj && typeof obj.chat_id === "string"
+      ? obj.chat_id
+      : null;
+  // Synchronous reset closes the window where image-generation macros can
+  // still see the previous chat while this one's history is being fetched.
+  generationChatId = null;
+  activateTrackerChat(chatId);
   void (async () => {
     await ensureConfigForUser(userId);
-    if (!payload || typeof payload !== "object") return;
-    const obj = payload as Record<string, unknown>;
-    const chatId = typeof obj.chatId === "string"
-      ? obj.chatId
-      : typeof obj.chat_id === "string"
-        ? obj.chat_id
-        : null;
-    if (chatId) activeChatId = chatId;
-    if (chatId) {
-      void rehydrateChatTrackerHistory(chatId, 2);
-    }
+    if (chatId) await hydrateActiveChatTrackerMacro(chatId);
   })();
 });
 
@@ -2560,6 +2852,7 @@ spindle.on("MESSAGE_DELETED", (payload: unknown, userId?: string) => {
     const ctx = readMessageContext(payload);
     if (!ctx.chatId || !ctx.messageId) return;
     forgetChatTracker(ctx.chatId, ctx.messageId);
+    syncTrackerMacroIfActive(ctx.chatId);
     spindle.log.info(`Forgot tracker side-channel entry for deleted message ${ctx.messageId} in chat ${ctx.chatId}`);
   })();
 });
@@ -2569,13 +2862,12 @@ spindle.on("GENERATION_ENDED", (payload: unknown, userId?: string) => {
     await ensureConfigForUser(userId);
     const ctx = readMessageContext(payload);
     if (ctx.chatId) {
-      activeChatId = ctx.chatId;
-      void rehydrateChatTrackerHistory(ctx.chatId);
+      if (!activeChatId) activateTrackerChat(ctx.chatId);
+      void hydrateActiveChatTrackerMacro(ctx.chatId);
     }
 
-    if (!config.useSecondaryLLM) return;
-    if (!hasPermission("generation") || !hasPermission("chat_mutation")) return;
-    if (!ctx.chatId) return;
+    const canCleanOutput = hasPermission("chat_mutation");
+    if (!ctx.chatId || (!canCleanOutput && !config.useSecondaryLLM)) return;
 
     let chatMessages: Array<{ id: string; role: "system" | "user" | "assistant"; content: string; index_in_chat?: number }>;
     try {
@@ -2584,22 +2876,52 @@ spindle.on("GENERATION_ENDED", (payload: unknown, userId?: string) => {
       return;
     }
 
-    const latestAssistant = chatMessages.findLast((m) => m.role === "assistant");
+    const latestAssistant = (ctx.messageId
+      ? chatMessages.find((m) => m.id === ctx.messageId && m.role === "assistant")
+      : null) || chatMessages.findLast((m) => m.role === "assistant");
     if (!latestAssistant) return;
 
-    // If the latest assistant already has a tracker in its canonical content,
-    // capture it into the side-channel before skipping secondary generation
-    // — that way future runs still see it even if subsequent edits/swipes
-    // strip the tag.
-    const existingPayload = extractTrackerPayloadFromMessage(latestAssistant.content);
-    if (existingPayload) {
-      recordChatTracker(ctx.chatId, latestAssistant.id, existingPayload, latestAssistant.index_in_chat);
-      return;
+    // Defensive post-generation fallback. A model can still hallucinate the
+    // historic heading despite clean input; remove only the legacy heading
+    // plus its Markdown tree, retaining the narrative and canonical tracker.
+    // This runs after generation, so the pre-generation separation above is
+    // still necessary to prevent visible streaming leaks in the first place.
+    if (canCleanOutput && /(?:^|\r?\n)Previous tracker state:[ \t]*\r?\n(?=[ \t]*-[ \t]+(?:worldData|characters):)/.test(latestAssistant.content)) {
+      const cleaned = removeLeakedTrackerStateText(latestAssistant.content);
+      if (cleaned.content !== latestAssistant.content) {
+        try {
+          await spindle.chat.updateMessage(ctx.chatId, latestAssistant.id, { content: cleaned.content });
+          latestAssistant.content = cleaned.content;
+          spindle.log.info("Removed leaked previous tracker state from generated assistant message");
+        } catch (error) {
+          spindle.log.warn(`Unable to clean leaked tracker state from reply: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
     }
 
-    // Enqueue serially — never drop a request because a previous secondary
-    // is still in flight, which is what caused "last message sometimes has
-    // no tracker" when users replied faster than the sidecar completed.
+    if (!config.useSecondaryLLM) return;
+    if (!hasPermission("generation") || !canCleanOutput) return;
+
+    // Secondary-only generation: even if another prompt or a prior preset
+    // accidentally makes the primary model emit a tracker, do NOT treat it as
+    // authoritative. Remove the primary-generated block and forget its
+    // side-channel entry before requesting a fresh secondary tracker.
+    const narrativeOnly = stripAllTrackerBlocks(latestAssistant.content, config.codeBlockIdentifier);
+    if (narrativeOnly !== latestAssistant.content) {
+      try {
+        await spindle.chat.updateMessage(ctx.chatId, latestAssistant.id, { content: narrativeOnly });
+        latestAssistant.content = narrativeOnly;
+        forgetChatTracker(ctx.chatId, latestAssistant.id);
+        syncTrackerMacroIfActive(ctx.chatId);
+        spindle.log.info(`Discarded primary-generated tracker from ${latestAssistant.id}; generating exclusively with secondary LLM`);
+      } catch (error) {
+        const message = `Could not remove the primary-generated tracker; secondary-only generation was not started: ${error instanceof Error ? error.message : String(error)}`;
+        spindle.log.warn(message);
+        spindle.sendToFrontend({ type: "secondary_generation_error", message, chatId: ctx.chatId, messageId: latestAssistant.id }, activeUserId || undefined);
+        return;
+      }
+    }
+
     void enqueueSecondaryGeneration(ctx.chatId, latestAssistant.id);
   })();
 });
@@ -2647,35 +2969,82 @@ function collectTrackerBlockRanges(content: string, identifier: string): BlockRa
 }
 
 /**
- * Replace parseable tracker blocks already present in assembled messages with
- * their prompt-only Markdown representation. This complements side-channel
- * backfill: prompts are compact whether history came from canonical messages
- * or from chatTrackerHistory.
+ * Previous versions placed formatted tracker snapshots directly inside
+ * assistant messages. That makes the model treat "Previous tracker state:" as
+ * previous dialogue (and imitate it). It also accidentally rewrote <tracker>
+ * examples in system prompts. Detach tracker data ONLY from assistant messages
+ * and return it separately for a dedicated prompt-only system context.
  */
-function formatTrackerBlocksInMessages(messages: any[]): any[] {
+type PromptTrackerSnapshot = { formatted: string; raw?: string };
+
+/**
+ * Detect the legacy formatted history accidentally emitted as prose.
+ * Return it for prompt-only continuity without touching any valid tracker
+ * block that follows. The same conservative filter can clean new replies
+ * after generation when chat_mutation permission is available.
+ */
+function removeLeakedTrackerStateText(content: string): {
+  content: string;
+  snapshots: PromptTrackerSnapshot[];
+} {
+  const legacyRe = /(?:^|\r?\n)Previous tracker state:[ \t]*\r?\n(?=[ \t]*-[ \t]+(?:worldData|characters):)/g;
+  let match: RegExpExecArray | null;
+  const legacyMatches: Array<{ start: number; afterHeading: number }> = [];
+  while ((match = legacyRe.exec(content)) !== null) {
+    const start = match.index + (match[0].startsWith("\r\n") ? 2 : match[0].startsWith("\n") ? 1 : 0);
+    legacyMatches.push({ start, afterHeading: match.index + match[0].length });
+  }
+  if (legacyMatches.length === 0) return { content, snapshots: [] };
+  const snapshots: PromptTrackerSnapshot[] = [];
+  for (let j = legacyMatches.length - 1; j >= 0; j -= 1) {
+    const { start, afterHeading } = legacyMatches[j];
+    const remainder = content.slice(afterHeading);
+    const nextBlock = remainder.search(/\r?\n[ \t]*(?:<tracker\b|```(?:sim|json|yaml)\b)/i);
+    const end = nextBlock < 0 ? content.length : afterHeading + nextBlock;
+    const formatted = content.slice(afterHeading, end).trim();
+    if (formatted) snapshots.unshift({ formatted });
+    content = content.slice(0, start) + content.slice(end);
+  }
+  return { content: content.replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, "\n\n").trim(), snapshots };
+}
+
+function detachTrackerContextFromMessages(messages: any[]): {
+  messages: any[];
+  snapshots: PromptTrackerSnapshot[];
+} {
   let output: any[] | null = null;
+  const snapshots: PromptTrackerSnapshot[] = [];
+
   for (let i = 0; i < messages.length; i += 1) {
     const message = messages[i];
-    if (!message || typeof message.content !== "string") continue;
-    const ranges = collectTrackerBlockRanges(message.content, config.codeBlockIdentifier);
-    if (ranges.length === 0) continue;
-
+    if (!message || message.role !== "assistant" || typeof message.content !== "string") continue;
     let content = message.content;
-    let changed = false;
+    const perMessage: PromptTrackerSnapshot[] = [];
+    const ranges = collectTrackerBlockRanges(content, config.codeBlockIdentifier);
+
+    // Work backwards through ranges so offsets remain stable. Preserve
+    // snapshot order separately, oldest to newest, for reference context.
     for (let j = ranges.length - 1; j >= 0; j -= 1) {
       const range = ranges[j];
-      const block = content.slice(range.start, range.end);
-      const payload = extractTrackerPayloadFromMessage(block);
+      const payload = extractTrackerPayloadFromMessage(content.slice(range.start, range.end));
       if (!payload) continue;
-      const replacement = `Previous tracker state:\n${formatTrackerForPrompt(payload)}`;
-      content = content.slice(0, range.start) + replacement + content.slice(range.end);
-      changed = true;
+      perMessage.unshift({ raw: payload.trim(), formatted: formatTrackerForPrompt(payload) });
+      content = content.slice(0, range.start) + content.slice(range.end);
     }
-    if (!changed) continue;
+
+    // Old contaminated replies get cleaned in the prompt while their
+    // historical data is still passed as system reference context.
+    const cleaned = removeLeakedTrackerStateText(content);
+    content = cleaned.content;
+    perMessage.unshift(...cleaned.snapshots);
+
+    if (content === message.content) continue;
     if (!output) output = messages.slice();
-    output[i] = { ...message, content };
+    output[i] = { ...message, content: content.replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, "\n\n").trim() };
+    snapshots.push(...perMessage);
   }
-  return output || messages;
+
+  return { messages: output || messages, snapshots };
 }
 
 /**
@@ -2715,7 +3084,7 @@ function stripAllTrackerBlocks(content: string, identifier: string): string {
  * Optimized to scan newest → oldest and stop as soon as `keepNewest` blocks
  * have been seen, so long chat histories are not fully parsed every turn.
  */
-function stripOldTrackerBlocksGlobal<T extends { content: string }>(
+function stripOldTrackerBlocksGlobal<T extends { content: string; role?: string }>(
   messages: T[],
   identifier: string,
   keepNewest: number,
@@ -2724,7 +3093,7 @@ function stripOldTrackerBlocksGlobal<T extends { content: string }>(
 
   if (keepNewest === 0) {
     return messages.map((msg) => {
-      if (!msg || typeof msg.content !== "string") return msg;
+      if (!msg || msg.role !== "assistant" || typeof msg.content !== "string") return msg;
       return { ...msg, content: stripAllTrackerBlocks(msg.content, identifier) };
     });
   }
@@ -2737,7 +3106,7 @@ function stripOldTrackerBlocksGlobal<T extends { content: string }>(
   // the retention limit.
   for (let msgIdx = messages.length - 1; msgIdx >= 0; msgIdx -= 1) {
     const msg = messages[msgIdx];
-    if (!msg || typeof msg.content !== "string") continue;
+    if (!msg || msg.role !== "assistant" || typeof msg.content !== "string") continue;
     const count = countMatchingTrackerBlocksInMessage(msg.content);
     if (count === 0) continue;
     if (count >= remaining) {
@@ -2752,7 +3121,7 @@ function stripOldTrackerBlocksGlobal<T extends { content: string }>(
   if (cutoffMsgIdx < 0) return messages;
 
   return messages.map((msg, msgIdx) => {
-    if (!msg || typeof msg.content !== "string") return msg;
+    if (!msg || msg.role !== "assistant" || typeof msg.content !== "string") return msg;
     if (msgIdx > cutoffMsgIdx) return msg;
     if (msgIdx < cutoffMsgIdx) {
       return { ...msg, content: stripAllTrackerBlocks(msg.content, identifier) };
@@ -2780,7 +3149,7 @@ function stripOldTrackerBlocksGlobal<T extends { content: string }>(
  * Best-effort resolution of the chat id associated with the current
  * interceptor invocation. The SDK types the `context` parameter as
  * `unknown`, so we probe a few common shapes and then fall back on
- * `activeChatId` (populated from `GENERATION_STARTED` and friends).
+ * the most recent generation's chat id (without changing the UI macro).
  */
 function resolveInterceptorChatId(context: unknown): string | null {
   if (context && typeof context === "object") {
@@ -2795,7 +3164,7 @@ function resolveInterceptorChatId(context: unknown): string | null {
       if (typeof c === "string" && c.trim().length > 0) return c;
     }
   }
-  return activeChatId;
+  return generationChatId || activeChatId;
 }
 
 /**
@@ -2833,13 +3202,13 @@ function countMatchingTrackerBlocksInMessage(content: string): number {
  * end of the context, scanning newest → oldest avoids parsing long history.
  */
 function countTrackersInMessages(
-  messages: Array<{ content?: string }>,
+  messages: Array<{ content?: string; role?: string }>,
   maxNeeded = Number.MAX_SAFE_INTEGER,
 ): number {
   let count = 0;
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const msg = messages[i];
-    if (!msg || typeof msg.content !== "string") continue;
+    if (!msg || msg.role !== "assistant" || typeof msg.content !== "string") continue;
     count += countMatchingTrackerBlocksInMessage(msg.content);
     if (count >= maxNeeded) return count;
   }
@@ -2847,19 +3216,80 @@ function countTrackersInMessages(
 }
 
 /**
- * Build the prompt-only history block appended when assembled context is
- * missing tracker history. The stored payload stays parseable, but the LLM
- * receives a compact Markdown list instead of repeated JSON/YAML syntax.
+ * Collect the last N distinct snapshots in chronological order, preferring
+ * the side-channel's known order when available. Format stays prompt-efficient
+ * Markdown; tracker JSON/YAML in canonical chat/storage remains untouched.
  */
-function buildTrackerInjectionBlock(entries: TrackerHistoryEntry[]): string {
-  if (entries.length === 1) {
-    return `Previous tracker state:\n${formatTrackerForPrompt(entries[0].payload)}`;
+function composeTrackerReferenceContext(
+  present: PromptTrackerSnapshot[],
+  recovered: TrackerHistoryEntry[],
+  history: TrackerHistoryEntry[],
+  keepNewest: number,
+): string {
+  const selected = new Map<string, PromptTrackerSnapshot>();
+  for (const entry of recovered) {
+    const formatted = formatTrackerForPrompt(entry.payload);
+    selected.set(formatted, { raw: entry.payload.trim(), formatted });
   }
-  const snapshots = entries
-    .map((entry, index) => `Snapshot ${index + 1}:\n${formatTrackerForPrompt(entry.payload)}`)
-    .join("\n\n");
-  return `Previous tracker states (oldest → newest):\n\n${snapshots}`;
+  for (const entry of present) selected.set(entry.formatted, entry);
+  if (selected.size === 0) return "";
+
+  const ordered: PromptTrackerSnapshot[] = [];
+  const seen = new Set<string>();
+  // Side-channel records have canonical chronological order. Old leaked
+  // Markdown without a matching side-channel entry is appended below.
+  for (const entry of history) {
+    const formatted = formatTrackerForPrompt(entry.payload);
+    if (selected.has(formatted) && !seen.has(formatted)) {
+      ordered.push(selected.get(formatted)!);
+      seen.add(formatted);
+    }
+  }
+  for (const entry of present) {
+    if (!seen.has(entry.formatted)) {
+      ordered.push(entry);
+      seen.add(entry.formatted);
+    }
+  }
+  for (const entry of recovered) {
+    const formatted = formatTrackerForPrompt(entry.payload);
+    if (!seen.has(formatted)) {
+      ordered.push({ raw: entry.payload.trim(), formatted });
+      seen.add(formatted);
+    }
+  }
+
+  const latest = ordered.slice(-keepNewest);
+  const body = latest.length === 1
+    ? `Reference snapshot (most recent):\n${latest[0].formatted}`
+    : `Reference snapshots (oldest to newest):\n\n${latest.map((entry, i) => `Snapshot ${i + 1}:\n${entry.formatted}`).join("\n\n")}`;
+  return [
+    "[SIMTRACKER CONTINUITY REFERENCE — INPUT ONLY]",
+    "The following is historical tracker data supplied by the application, not dialogue from the character.",
+    "Use the most recent confirmed state for continuity. Never repeat these reference headings or historical snapshots in your response.",
+    (
+    config.useSecondaryLLM
+    ? "These historical snapshots are read-only continuity references. Do not generate or append a tracker. The secondary LLM handles tracker generation after the main response."
+    : "Write the in-character narrative followed by only the ONE current tracker block required by the active tracker preset. Do not output a second tracker section."),
+    "",
+    body,
+    "",
+    "[END SIMTRACKER CONTINUITY REFERENCE]",
+  ].join("\n");
 }
+
+/** Put prompt-only tracker context in a system message, NEVER assistant text. */
+function withTrackerReferenceContext(
+  messages: Array<Record<string, unknown>>,
+  reference: string,
+  directive: string,
+): Array<Record<string, unknown>> {
+  if (!reference) return withTrailingDirective(messages, directive);
+  const injected = messages.slice();
+  injected.splice(Math.max(0, injected.length - 1), 0, { role: "system", content: reference });
+  return withTrailingDirective(injected, directive);
+}
+
 /**
  * Splice a system directive just before the final message of the prompt so
  * the LLM sees it as a trailing instruction. Returns the input array
@@ -2935,35 +3365,34 @@ function tryRegisterInterceptor(): void {
         }
       }
 
-      // 3. Count how many tracker blocks remain after stripping.  If we
-      //    already have enough, the LLM can reference them directly — but
-      //    still deliver any conception directive from the gate above.
+      // 3. Detach historical data from assistant dialogue. IMPORTANT: the
+      // original system prompts (including literal <tracker> output examples)
+      // are never scanned, replaced, or counted as tracker history.
       const currentCount = countTrackersInMessages(retained, keepNewest);
+      const separated = detachTrackerContextFromMessages(retained);
       if (currentCount >= keepNewest) {
-        return withTrailingDirective(formatTrackerBlocksInMessages(retained), conceptionDirective);
+        const reference = composeTrackerReferenceContext(separated.snapshots, [], [], keepNewest);
+        return withTrackerReferenceContext(separated.messages, reference, conceptionDirective);
       }
 
-      // 4. Otherwise the prompt is short on tracker history (usually because
-      //    the frontend's tag interceptor has `removeFromMessage: true`).
-      //    Back-fill the difference from the side-channel so the main LLM
-      //    still sees the last N tracker states.
-      if (!chatId) return formatTrackerBlocksInMessages(retained);
+      // 4. Back-fill missing history from the side-channel, if available.
+      // The LLM still receives the prior tracker data, now in a dedicated
+      // system context instead of the character's previous message.
+      if (!chatId) {
+        const reference = composeTrackerReferenceContext(separated.snapshots, [], [], keepNewest);
+        return withTrackerReferenceContext(separated.messages, reference, conceptionDirective);
+      }
 
       const needed = keepNewest - currentCount;
-
-
-      // Fetch the most recent entries (post-mutation); we may discard
-      // duplicates already represented in the assembled prompt.
       const history = getRecentChatTrackers(chatId, keepNewest);
       if (history.length === 0) {
-        // No tracker history to inject yet; the first-message fertility hint
-        // (if any) is already baked into the {{sim_tracker}} macro value.
-        return withTrailingDirective(formatTrackerBlocksInMessages(retained), conceptionDirective);
+        const reference = composeTrackerReferenceContext(separated.snapshots, [], [], keepNewest);
+        return withTrackerReferenceContext(separated.messages, reference, conceptionDirective);
       }
 
       const existingPayloads = new Set<string>();
       for (const msg of retained) {
-        if (!msg || typeof msg.content !== "string") continue;
+        if (!msg || msg.role !== "assistant" || typeof msg.content !== "string") continue;
         const payload = extractTrackerPayloadFromMessage(msg.content);
         if (payload) existingPayloads.add(payload.trim());
       }
@@ -2973,44 +3402,9 @@ function tryRegisterInterceptor(): void {
         .reverse() // newest first
         .filter((entry) => !existingPayloads.has(entry.payload.trim()))
         .slice(0, needed)
-        .reverse(); // back to oldest → newest
-
-      if (toInject.length === 0) return withTrailingDirective(formatTrackerBlocksInMessages(retained), conceptionDirective);
-
-      const block = buildTrackerInjectionBlock(toInject);
-      const promptMessages = formatTrackerBlocksInMessages(retained);
-
-      // Prefer appending to the last assistant message in the array so the
-      // tracker appears exactly where the LLM would normally have emitted
-      // it in its previous turn. Fall back to synthesising a trailing
-      // system message if there's no assistant message yet (first-turn
-      // generation, re-greeting, etc.).
-      let lastAssistantIdx = -1;
-      for (let i = promptMessages.length - 1; i >= 0; i -= 1) {
-        const m = promptMessages[i];
-        if (m && m.role === "assistant" && typeof m.content === "string") {
-          lastAssistantIdx = i;
-          break;
-        }
-      }
-
-      if (lastAssistantIdx >= 0) {
-        const injected = promptMessages.slice();
-        const target = injected[lastAssistantIdx];
-        const base = typeof target.content === "string" ? target.content.trimEnd() : "";
-        injected[lastAssistantIdx] = {
-          ...target,
-          content: base ? `${base}\n\n${block}` : block,
-        };
-        return withTrailingDirective(injected, conceptionDirective);
-      }
-
-      // Insert a synthetic system message near the end of the conversation
-      // so the LLM still picks up the prior tracker state.
-      const injected = promptMessages.slice();
-      const insertAt = Math.max(0, injected.length - 1);
-      injected.splice(insertAt, 0, { role: "system", content: block });
-      return withTrailingDirective(injected, conceptionDirective);
+        .reverse(); // oldest to newest
+      const reference = composeTrackerReferenceContext(separated.snapshots, toInject, history, keepNewest);
+      return withTrackerReferenceContext(separated.messages, reference, conceptionDirective);
     }, 90);
     interceptorRegistered = true;
     spindle.log.info("Interceptor registered");
@@ -3018,9 +3412,6 @@ function tryRegisterInterceptor(): void {
     spindle.log.warn("Interceptor registration failed");
   }
 }
-
-// Attempt initial interceptor registration
-tryRegisterInterceptor();
 
 async function initGrantedPermissions(): Promise<void> {
   try {
@@ -3313,9 +3704,13 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
     return;
   }
 
-  if (message.type === "regenerate_secondary_tracker") {
+  if (message.type === "regenerate_secondary_tracker" || message.type === "generate_latest_reply_tracker") {
     const chatId = typeof message.chatId === "string" ? message.chatId : null;
-    const hintedMessageId = typeof message.messageId === "string" ? message.messageId : null;
+    const isLatestReplyAction = message.type === "generate_latest_reply_tracker";
+    // The latest-reply action never accepts a tracker-history hint: the
+    // backend is authoritative about which assistant message is newest.
+    const hintedMessageId = !isLatestReplyAction && typeof message.messageId === "string"
+      ? message.messageId : null;
     if (!chatId) return;
     if (!hasPermission("chat_mutation")) {
       spindle.sendToFrontend(
@@ -3342,25 +3737,19 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
     }
     if (!target) {
       spindle.sendToFrontend(
-        { type: "secondary_generation_error", message: "No assistant message was found in this chat to regenerate." },
+        { type: "secondary_generation_error", chatId, message: isLatestReplyAction
+          ? "No AI reply was found in this chat to generate a tracker."
+          : "No assistant message was found in this chat to regenerate." },
         userId,
       );
       return;
     }
 
-    const tagRe = buildTrackerTagRegex(sanitizeTagName(config.trackerTagName), "gi");
-    const fenceRe = buildTrackerFenceRegex(config.codeBlockIdentifier, "gi");
-    const hadTracker = extractTrackerPayloadFromMessage(target.content) !== null;
-    if (hadTracker) {
-      const stripped = target.content.replace(tagRe, "").replace(fenceRe, "").replace(/\n{3,}/g, "\n\n").trimEnd();
-      spindle.log.info(`Regenerate: stripping existing tracker from message ${target.id} in chat ${chatId}`);
-      await spindle.chat.updateMessage(chatId, target.id, { content: stripped });
-      forgetChatTracker(chatId, target.id);
-    } else {
-      spindle.log.info(`Regenerate: message ${target.id} in chat ${chatId} has no tracker yet — generating fresh`);
-    }
-
-    void enqueueSecondaryGeneration(chatId, target.id);
+    // Atomic regeneration: leave the existing tracker and history in place
+    // until the secondary call has produced, validated, and committed a
+    // complete replacement. A rejected/failed/skipped generation is a no-op.
+    spindle.log.info(`${isLatestReplyAction ? "Latest-reply tracker" : "Regenerate"}: queuing replace-on-success for message ${target.id} in chat ${chatId}`);
+    void enqueueSecondaryGeneration(chatId, target.id, true);
     return;
   }
 
@@ -3371,9 +3760,9 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
       return;
     }
     await ensureConfigForUser(userId);
-    activeChatId = chatId;
+    if (!activeChatId) activateTrackerChat(chatId);
     if (message.refresh === true) invalidateTrackerHistory(chatId);
-    await rehydrateChatTrackerHistory(chatId, 2);
+    await hydrateActiveChatTrackerMacro(chatId);
     const history = getChatTrackerHistory(chatId);
     const entry = history.length > 0 ? history[history.length - 1] : null;
     const previousEntry = history.length > 1 ? history[history.length - 2] : null;
@@ -3425,6 +3814,7 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
 });
 
 await initGrantedPermissions();
+tryRegisterInterceptor();
 spindle.log.info("Silly Sim Tracker (Lumiverse) backend started");
 
 export {};

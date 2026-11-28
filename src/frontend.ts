@@ -389,156 +389,55 @@ function fmtCoord(n: number): string {
   return r.toFixed(2).replace(/\.?0+$/, "");
 }
 
-function breastMetrics(xS: number, yS: number) {
-  const topY = 39;
-  const height = 16 + 40 * yS;
-  const bottomY = topY + height;
-  const apexY = topY + height * 0.62;
-  const innerY = topY + height * 0.58;
-  const innerOffset = Math.max(0.75, 5.4 - (xS - 0.55) * 6.2);
-  const outerOffset = 15 + 25.5 * xS;
-  const width = outerOffset - innerOffset;
-  const bottomOffset = innerOffset + width * 0.52;
-  const topOffset = innerOffset + width * 0.49;
-  return { topY, height, bottomY, apexY, innerY, innerOffset, outerOffset, width, bottomOffset, topOffset };
-}
-
 function buildBreastPath(side: "left" | "right", xS: number, yS: number): string {
+  // Sign convention: -1 anchors the breast on the left half of the
+  // viewBox, +1 mirrors to the right. Inward = toward center (50).
   const sgn = side === "left" ? -1 : 1;
   const center = 50;
-  const m = breastMetrics(xS, yS);
+  const top_y = 38;
+  const apex_y = top_y + 26 * yS;
+  const bottom_y = top_y + 52 * yS;
 
-  const topX = center + sgn * m.topOffset;
-  const outerX = center + sgn * m.outerOffset;
-  const bottomX = center + sgn * m.bottomOffset;
-  const innerX = center + sgn * m.innerOffset;
+  const top_x = center + sgn * 18;
+  const outer_x = center + sgn * 40 * xS;
+  const bottom_x = center + sgn * 20;
+  const inner_x = center + sgn * 4;
 
-  // G1-continuous anatomical rounded teardrop: horizontal tangents across the
-  // upper-chest dome (no pinched triangular point), sweeping into a lush
-  // gravity-rounded lower pole and natural medial cleavage.
-  const c1aX = topX + sgn * m.width * 0.36;
-  const c1aY = m.topY;
-  const c1bX = outerX + sgn * m.width * 0.01;
-  const c1bY = m.apexY - m.height * 0.34;
-
-  const c2aX = outerX + sgn * m.width * 0.05;
-  const c2aY = m.apexY + m.height * 0.25;
-  const c2bX = bottomX + sgn * m.width * 0.36;
-  const c2bY = m.bottomY + m.height * 0.02;
-
-  const c3aX = bottomX - sgn * m.width * 0.36;
-  const c3aY = m.bottomY + m.height * 0.01;
-  const c3bX = innerX - sgn * m.width * 0.02;
-  const c3bY = m.innerY + m.height * 0.26;
-
-  const c4aX = innerX + sgn * m.width * 0.02;
-  const c4aY = m.innerY - m.height * 0.34;
-  const c4bX = topX - sgn * m.width * 0.34;
-  const c4bY = m.topY;
+  // Segment 1: top → outer apex
+  const c1a_x = top_x + (outer_x - top_x) * 0.45;
+  const c1a_y = top_y;
+  const c1b_x = outer_x + (-sgn) * 2;
+  const c1b_y = apex_y - 16 * yS;
+  // Segment 2: outer apex → bottom
+  const c2a_x = outer_x + sgn * 2;
+  const c2a_y = apex_y + 16 * yS;
+  const c2b_x = bottom_x + sgn * 14 * xS;
+  const c2b_y = bottom_y;
+  // Segment 3: bottom → inner apex
+  const c3a_x = bottom_x + (-sgn) * 12 * xS;
+  const c3a_y = bottom_y;
+  const c3b_x = inner_x;
+  const c3b_y = apex_y + 16 * yS;
+  // Segment 4: inner apex → top
+  const c4a_x = inner_x;
+  const c4a_y = apex_y - 14 * yS;
+  const c4b_x = top_x + (-sgn) * 8;
+  const c4b_y = top_y;
 
   const F = fmtCoord;
   return [
-    `M ${F(topX)} ${F(m.topY)}`,
-    `C ${F(c1aX)} ${F(c1aY)}, ${F(c1bX)} ${F(c1bY)}, ${F(outerX)} ${F(m.apexY)}`,
-    `C ${F(c2aX)} ${F(c2aY)}, ${F(c2bX)} ${F(c2bY)}, ${F(bottomX)} ${F(m.bottomY)}`,
-    `C ${F(c3aX)} ${F(c3aY)}, ${F(c3bX)} ${F(c3bY)}, ${F(innerX)} ${F(m.innerY)}`,
-    `C ${F(c4aX)} ${F(c4aY)}, ${F(c4bX)} ${F(c4bY)}, ${F(topX)} ${F(m.topY)}`,
+    `M ${F(top_x)} ${F(top_y)}`,
+    `C ${F(c1a_x)} ${F(c1a_y)}, ${F(c1b_x)} ${F(c1b_y)}, ${F(outer_x)} ${F(apex_y)}`,
+    `C ${F(c2a_x)} ${F(c2a_y)}, ${F(c2b_x)} ${F(c2b_y)}, ${F(bottom_x)} ${F(bottom_y)}`,
+    `C ${F(c3a_x)} ${F(c3a_y)}, ${F(c3b_x)} ${F(c3b_y)}, ${F(inner_x)} ${F(apex_y)}`,
+    `C ${F(c4a_x)} ${F(c4a_y)}, ${F(c4b_x)} ${F(c4b_y)}, ${F(top_x)} ${F(top_y)}`,
     "Z",
-  ].join(" ");
-}
-
-function buildBreastContourPath(side: "left" | "right", xS: number, yS: number): string {
-  // Open sculptural rim sweeping from the lateral axillary slope around the
-  // full lower pole and curving softly up into the cleavage valley — leaves
-  // the upper chest wall smoothly blended without an artificial oval cap.
-  const sgn = side === "left" ? -1 : 1;
-  const center = 50;
-  const m = breastMetrics(xS, yS);
-
-  const startX = center + sgn * (m.outerOffset - m.width * 0.12);
-  const startY = m.topY + m.height * 0.24;
-  const outerX = center + sgn * m.outerOffset;
-  const bottomX = center + sgn * m.bottomOffset;
-  const innerX = center + sgn * m.innerOffset;
-  const endX = center + sgn * (m.innerOffset + m.width * 0.12);
-  const endY = m.topY + m.height * 0.30;
-
-  const F = fmtCoord;
-  return [
-    `M ${F(startX)} ${F(startY)}`,
-    `C ${F(outerX - sgn * m.width * 0.02)} ${F(m.apexY - m.height * 0.22)}, ${F(outerX + sgn * m.width * 0.01)} ${F(m.apexY - m.height * 0.06)}, ${F(outerX)} ${F(m.apexY)}`,
-    `C ${F(outerX + sgn * m.width * 0.05)} ${F(m.apexY + m.height * 0.24)}, ${F(bottomX + sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.02)}, ${F(bottomX)} ${F(m.bottomY)}`,
-    `C ${F(bottomX - sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.01)}, ${F(innerX - sgn * m.width * 0.02)} ${F(m.innerY + m.height * 0.25)}, ${F(innerX)} ${F(m.innerY)}`,
-    `C ${F(innerX)} ${F(m.innerY - m.height * 0.14)}, ${F(innerX + sgn * m.width * 0.04)} ${F(m.topY + m.height * 0.38)}, ${F(endX)} ${F(endY)}`,
-  ].join(" ");
-}
-
-function buildBreastUnderShadePath(side: "left" | "right", xS: number, yS: number): string {
-  // Crescent underside ambient-occlusion shadow cradling the lower pole for 3D weight.
-  const sgn = side === "left" ? -1 : 1;
-  const center = 50;
-  const m = breastMetrics(xS, yS);
-  const outerX = center + sgn * m.outerOffset;
-  const bottomX = center + sgn * m.bottomOffset;
-  const innerX = center + sgn * m.innerOffset;
-  const F = fmtCoord;
-  return [
-    `M ${F(outerX)} ${F(m.apexY + m.height * 0.02)}`,
-    `C ${F(outerX + sgn * m.width * 0.05)} ${F(m.apexY + m.height * 0.24)}, ${F(bottomX + sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.02)}, ${F(bottomX)} ${F(m.bottomY)}`,
-    `C ${F(bottomX - sgn * m.width * 0.36)} ${F(m.bottomY + m.height * 0.01)}, ${F(innerX - sgn * m.width * 0.02)} ${F(m.innerY + m.height * 0.25)}, ${F(innerX)} ${F(m.innerY + m.height * 0.04)}`,
-    `Q ${F(bottomX)} ${F(m.bottomY - m.height * 0.15)}, ${F(outerX)} ${F(m.apexY + m.height * 0.02)}`,
-    "Z",
-  ].join(" ");
-}
-
-function buildBreastSpecularPath(side: "left" | "right", xS: number, yS: number): string {
-  // Curved upper-dome specular ribbon following the convex surface.
-  const sgn = side === "left" ? -1 : 1;
-  const center = 50;
-  const m = breastMetrics(xS, yS);
-  const p1X = center + sgn * (m.innerOffset + m.width * 0.26);
-  const p1Y = m.topY + m.height * 0.32;
-  const p2X = center + sgn * (m.innerOffset + m.width * 0.72);
-  const p2Y = m.topY + m.height * 0.44;
-  const ctrlX = center + sgn * (m.innerOffset + m.width * 0.54);
-  const ctrlY = m.topY + m.height * 0.22;
-  const F = fmtCoord;
-  return `M ${F(p1X)} ${F(p1Y)} Q ${F(ctrlX)} ${F(ctrlY)} ${F(p2X)} ${F(p2Y)}`;
-}
-
-function buildBreastDuctPath(side: "left" | "right", apexX: number, areolaY: number, xS: number, yS: number): string {
-  const sgn = side === "left" ? -1 : 1;
-  const m = breastMetrics(xS, yS);
-  const rX = m.width * 0.36;
-  const rY = m.height * 0.32;
-  const F = fmtCoord;
-  return [
-    // Upper-outer lobule branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.42)} ${F(areolaY - rY * 0.64)} ${F(apexX + sgn * rX * 0.78)} ${F(areolaY - rY * 1.12)}`,
-    // Upper-central branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.06)} ${F(areolaY - rY * 0.68)} ${F(apexX - sgn * rX * 0.08)} ${F(areolaY - rY * 1.18)}`,
-    // Upper-medial branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX - sgn * rX * 0.34)} ${F(areolaY - rY * 0.62)} ${F(apexX - sgn * rX * 0.62)} ${F(areolaY - rY * 0.92)}`,
-    // Lateral branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.66)} ${F(areolaY - rY * 0.14)} ${F(apexX + sgn * rX * 0.94)} ${F(areolaY - rY * 0.32)}`,
-    // Lower-outer branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX + sgn * rX * 0.50)} ${F(areolaY + rY * 0.32)} ${F(apexX + sgn * rX * 0.68)} ${F(areolaY + rY * 0.56)}`,
-    // Lower-medial branch
-    `M ${F(apexX)} ${F(areolaY)} Q ${F(apexX - sgn * rX * 0.44)} ${F(areolaY + rY * 0.24)} ${F(apexX - sgn * rX * 0.64)} ${F(areolaY + rY * 0.46)}`,
   ].join(" ");
 }
 
 interface BreastGeometry {
   pathLeft: string;
   pathRight: string;
-  contourLeftPath: string;
-  contourRightPath: string;
-  underShadeLeftPath: string;
-  underShadeRightPath: string;
-  specularLeftPath: string;
-  specularRightPath: string;
-  ductLeftPath: string;
-  ductRightPath: string;
   fillTop: number;
   fillHeight: number;
   fillSurfaceMid: number;
@@ -549,11 +448,6 @@ interface BreastGeometry {
   areolaY: number;
   areolaR: number;
   nippleR: number;
-  nippleShadowY: number;
-  nippleHighlightXLeft: number;
-  nippleHighlightXRight: number;
-  nippleHighlightY: number;
-  milkDropY: number;
   cleavagePath: string;
   foldLeftPath: string;
   foldRightPath: string;
@@ -567,85 +461,65 @@ interface BreastGeometry {
 
 function computeBreastGeometry(stats: unknown): BreastGeometry {
   const { x: xS, y: yS } = cupScaleFor(stats);
-  const m = breastMetrics(xS, yS);
+
+  const top_y = 38;
+  const apex_y = top_y + 26 * yS;
+  const bottom_y = top_y + 52 * yS;
 
   const pathLeft = buildBreastPath("left", xS, yS);
   const pathRight = buildBreastPath("right", xS, yS);
-  const contourLeftPath = buildBreastContourPath("left", xS, yS);
-  const contourRightPath = buildBreastContourPath("right", xS, yS);
-  const underShadeLeftPath = buildBreastUnderShadePath("left", xS, yS);
-  const underShadeRightPath = buildBreastUnderShadePath("right", xS, yS);
-  const specularLeftPath = buildBreastSpecularPath("left", xS, yS);
-  const specularRightPath = buildBreastSpecularPath("right", xS, yS);
 
   const fullness = stats && typeof stats === "object" && !Array.isArray(stats)
     ? clampPercent((stats as Record<string, unknown>).breast_fullness_pct)
     : 0;
-  const range = m.bottomY - m.topY;
-  const fillTop = m.bottomY - (fullness / 100) * range;
+  const range = bottom_y - top_y;
+  const fillTop = bottom_y - (fullness / 100) * range;
   const fillHeight = (fullness / 100) * range;
 
-  const apexXLeft = 50 - (m.innerOffset + m.width * 0.55);
-  const apexXRight = 50 + (m.innerOffset + m.width * 0.55);
+  const outer_x_left = 50 - 40 * xS;
+  const outer_x_right = 50 + 40 * xS;
+  const inner_x_left = 46;
+  const inner_x_right = 54;
+  const apexXLeft = (outer_x_left + inner_x_left) / 2;
+  const apexXRight = (outer_x_right + inner_x_right) / 2;
 
-  const areolaY = m.topY + m.height * 0.66;
-  const areolaR = Math.max(3.2, Math.min(6.8, 4.8 * Math.sqrt(yS)));
-  const nippleR = Math.max(1.4, Math.min(2.8, 1.9 * Math.sqrt(yS)));
-  const nippleShadowY = areolaY + nippleR * 0.55;
-  const nippleHighlightXLeft = apexXLeft - nippleR * 0.34;
-  const nippleHighlightXRight = apexXRight - nippleR * 0.34;
-  const nippleHighlightY = areolaY - nippleR * 0.34;
-  const milkDropY = areolaY + nippleR + 1.8;
+  const areolaY = apex_y + 8 * yS;
+  const areolaR = Math.max(2.5, Math.min(6.0, 4.6 * yS));
+  const nippleR = Math.max(1.2, Math.min(2.5, 1.8 * yS));
 
-  const ductLeftPath = buildBreastDuctPath("left", apexXLeft, areolaY, xS, yS);
-  const ductRightPath = buildBreastDuctPath("right", apexXRight, areolaY, xS, yS);
+  const cleavTop = apex_y - 10;
+  const cleavMid = apex_y - 2;
+  const cleavBotMid = apex_y + 10;
+  const cleavBot = apex_y + 18;
+  const cleavagePath = `M 50 ${fmtCoord(cleavTop)} C 48 ${fmtCoord(cleavMid)}, 48 ${fmtCoord(cleavBotMid)}, 50 ${fmtCoord(cleavBot)}`;
 
-  const cleavTop = m.innerY - m.height * 0.24;
-  const cleavMid = m.innerY + m.height * 0.04;
-  const cleavBot = m.innerY + m.height * 0.28;
-  const cleavagePath = `M 50 ${fmtCoord(cleavTop)} Q 49.5 ${fmtCoord(cleavMid)} 50 ${fmtCoord(cleavBot)}`;
+  const foldY = bottom_y - 4;
+  const foldDipY = bottom_y + 3;
+  const foldLeftPath = `M 14 ${fmtCoord(foldY)} C 22 ${fmtCoord(foldDipY)}, 38 ${fmtCoord(foldDipY)}, 45 ${fmtCoord(foldY)}`;
+  const foldRightPath = `M 86 ${fmtCoord(foldY)} C 78 ${fmtCoord(foldDipY)}, 62 ${fmtCoord(foldDipY)}, 55 ${fmtCoord(foldY)}`;
 
-  const foldY = m.bottomY + 1.6;
-  const foldDipY = m.bottomY + 5.6;
-  const foldLeftOuter = 50 - (m.outerOffset - m.width * 0.14);
-  const foldLeftInner = 50 - (m.innerOffset + m.width * 0.14);
-  const foldRightOuter = 50 + (m.outerOffset - m.width * 0.14);
-  const foldRightInner = 50 + (m.innerOffset + m.width * 0.14);
-  const foldLeftPath = `M ${fmtCoord(foldLeftOuter)} ${fmtCoord(foldY - 1.4)} Q ${fmtCoord((foldLeftOuter + foldLeftInner) / 2)} ${fmtCoord(foldDipY)} ${fmtCoord(foldLeftInner)} ${fmtCoord(foldY - 0.2)}`;
-  const foldRightPath = `M ${fmtCoord(foldRightOuter)} ${fmtCoord(foldY - 1.4)} Q ${fmtCoord((foldRightOuter + foldRightInner) / 2)} ${fmtCoord(foldDipY)} ${fmtCoord(foldRightInner)} ${fmtCoord(foldY - 0.2)}`;
-
-  const glossY = m.topY + m.height * 0.35;
-  const glossXLeft = 50 - (m.innerOffset + m.width * 0.45);
-  const glossXRight = 50 + (m.innerOffset + m.width * 0.45);
-  const glossRX = Math.max(5.5, Math.min(15.5, m.width * 0.35));
-  const glossRY = Math.max(3.5, Math.min(10.5, m.height * 0.16));
+  const glossY = top_y + (apex_y - top_y) * 0.45;
+  const glossXLeft = 32 + (outer_x_left - 32) * 0.4;
+  const glossXRight = 68 + (outer_x_right - 68) * 0.4;
+  // Gloss scales with the breast so the highlight stays proportional — contracts
+  // for small cups (so it doesn't bleed past the outline) and stretches for large
+  // ones, with sensible floors and ceilings.
+  const glossRX = Math.max(5, Math.min(16, 11 * xS));
+  const glossRY = Math.max(3, Math.min(10, 6.5 * yS));
 
   return {
     pathLeft,
     pathRight,
-    contourLeftPath,
-    contourRightPath,
-    underShadeLeftPath,
-    underShadeRightPath,
-    specularLeftPath,
-    specularRightPath,
-    ductLeftPath,
-    ductRightPath,
     fillTop: roundCoord(fillTop),
     fillHeight: roundCoord(fillHeight),
     fillSurfaceMid: roundCoord(fillTop + 3),
-    apexY: roundCoord(m.apexY),
-    bottomY: roundCoord(m.bottomY),
+    apexY: roundCoord(apex_y),
+    bottomY: roundCoord(bottom_y),
     apexXLeft: roundCoord(apexXLeft),
     apexXRight: roundCoord(apexXRight),
     areolaY: roundCoord(areolaY),
     areolaR: roundCoord(areolaR),
     nippleR: roundCoord(nippleR),
-    nippleShadowY: roundCoord(nippleShadowY),
-    nippleHighlightXLeft: roundCoord(nippleHighlightXLeft),
-    nippleHighlightXRight: roundCoord(nippleHighlightXRight),
-    nippleHighlightY: roundCoord(nippleHighlightY),
-    milkDropY: roundCoord(milkDropY),
     cleavagePath,
     foldLeftPath,
     foldRightPath,
@@ -799,436 +673,6 @@ function analShaftTopY(stats: unknown): number {
   return ANAL_OPENING_Y - (depth / 100) * (ANAL_OPENING_Y - ANAL_DEEP_Y);
 }
 
-// -- Pulse Thread Physiology, Turn-Delta Choreography & Interactivity --
-//
-// Drives all three tiers of animation and tactile feedback:
-//   1. Continuous cross-organ CSS variables (--pt-bpm, --pt-clench-rate,
-//      --pt-clench-x, --pt-anal-clamp-x, --pt-slosh-deg, --pt-tremor, etc.)
-//   2. One-shot turn-to-turn event flags & previous-turn Y offsets from
-//      `previousData` so fills, thrusts, letdown, and conception animate in.
-//   3. Live anatomical HUD callout strings for hover/scrub inspection.
-
-interface PulsePhysiology {
-  bpmPeriodSec: string;
-  clenchPeriodSec: string;
-  clenchScaleX: string;
-  analClampScaleX: string;
-  sloshDeg: string;
-  tremorAmpPx: string;
-  dripPeriodSec: string;
-  ductPulseSec: string;
-  ureterPeriodSec: string;
-  isOvulating: boolean;
-  isFertileMucus: boolean;
-  isVagPenetrated: boolean;
-  isCervixKissed: boolean;
-  isWombBreached: boolean;
-  isAnalPenetrated: boolean;
-  isProstateHit: boolean;
-  isHighArousal: boolean;
-  isBladderStrained: boolean;
-  isMilkLetdown: boolean;
-  isMaleLoaded: boolean;
-  isMaleRecovering: boolean;
-  evtWombFillSurge: boolean;
-  evtVagThrustIn: boolean;
-  evtConceivedNow: boolean;
-  evtEjaculated: boolean;
-  evtMilkLetdown: boolean;
-  evtAnalFillSurge: boolean;
-  evtAnalThrustIn: boolean;
-  evtProstateSpike: boolean;
-  evtBladderSurge: boolean;
-  wombFillDeltaY: number;
-  vagThrustDeltaY: number;
-  analFillDeltaY: number;
-  analThrustDeltaY: number;
-  semenDeltaY: number;
-  cervixTip: string;
-  wombTip: string;
-  ovaryTip: string;
-  vagTip: string;
-  breastTip: string;
-  nippleTip: string;
-  maleTip: string;
-  testesTip: string;
-  analTip: string;
-  prostateTip: string;
-  bladderTip: string;
-  kidneyTip: string;
-}
-
-function computePulsePhysiology(
-  stats: CharacterStats,
-  prevStats: CharacterStats | null,
-): PulsePhysiology {
-  const dp = clampPercent(stats.dp);
-  const desire = clampPercent(stats.desire);
-  const receptivity = clampPercent(stats.womb_receptivity_pct);
-  const wombFull = clampPercent(stats.womb_fullness_pct);
-  const vagDepth = vagDepthValue(stats);
-  const analDepth = clampPercent(stats.anal_depth_pct);
-  const analFull = clampPercent(stats.anal_fullness_pct);
-  const analTight = clampPercent(stats.anal_tightness_pct);
-  const prostateStim = clampPercent(stats.prostate_stimulation_pct);
-  const breastFull = clampPercent(stats.breast_fullness_pct);
-  const nippleSens = clampPercent(stats.nipple_sensitivity_pct);
-  const bladderFull = clampPercent(stats.bladder_fullness_pct);
-  const bladderUrg = clampPercent(stats.urination_need_pct);
-  const bladderPress = clampPercent(stats.bladder_pressure_pct);
-  const semenPct = semenPercent(stats);
-  const refMin = Number(stats.refractory_minutes) || 0;
-  const stage = cycleStage(stats);
-  const cState = cervixState(stats);
-  const cLabel = cervixStateLabel(stats);
-  const osR = cervixOsR(stats);
-  const conceived = isConceived(stats);
-  const lactating = Boolean(stats.lactating);
-  const cup = cupSizeLabel(stats);
-
-  const arousal = Math.min(
-    100,
-    Math.max(
-      dp,
-      desire,
-      receptivity * 0.72,
-      prostateStim * 0.88,
-      nippleSens * 0.65,
-      vagDepth > 0 ? Math.min(95, 38 + vagDepth * 0.45) : 0,
-      analDepth > 0 ? Math.min(95, 35 + analDepth * 0.45) : 0,
-    ),
-  );
-  const arousalNorm = arousal / 100;
-  const depthNorm = Math.min(1, vagDepth / 120);
-
-  const bpmPeriodSec = `${(3.1 - arousalNorm * 2.05).toFixed(2)}s`;
-  const clenchPeriodSec = `${(2.25 - Math.min(1, arousalNorm * 0.6 + depthNorm * 0.4) * 1.25).toFixed(2)}s`;
-  const clenchScaleX = (0.945 - Math.min(1, arousalNorm * 0.5 + depthNorm * 0.5) * 0.085).toFixed(3);
-  const analClampScaleX = (0.95 - (analTight / 100) * 0.11).toFixed(3);
-  const sloshDeg = `${(1.1 + Math.min(1, arousalNorm * 0.45 + (vagDepth > 100 ? 0.55 : depthNorm * 0.35)) * 2.5).toFixed(2)}deg`;
-  const tremorAmpPx = `${(0.22 + (Math.max(0, bladderPress - 55) / 45) * 0.68).toFixed(2)}px`;
-  const dripPeriodSec = `${(2.35 - (Math.max(breastFull, bladderPress) / 100) * 1.15).toFixed(2)}s`;
-  const ductPulseSec = `${(2.8 - (breastFull / 100) * 1.25).toFixed(2)}s`;
-  const ureterPeriodSec = `${(3.8 - (bladderFull / 100) * 1.55).toFixed(2)}s`;
-
-  const isOvulating = stage === "ovulation";
-  const isFertileMucus = isOvulating || receptivity >= 65;
-  const isVagPenetrated = vagDepth > 0;
-  const isCervixKissed = vagDepth >= 95 || cState === "kissed" || cState === "split";
-  const isWombBreached = vagDepth > 100;
-  const isAnalPenetrated = analDepth > 0;
-  const isProstateHit = hasProstateTracking(stats) && analDepth >= 45 && prostateStim >= 25;
-  const isHighArousal = arousal >= 60;
-  const isBladderStrained = bladderPress >= 65 || bladderUrg >= 70;
-  const isMilkLetdown = lactating || breastFull >= 60;
-  const isMaleLoaded = semenPct >= 60 && refMin <= 0;
-  const isMaleRecovering = refMin > 0;
-
-  // Turn-to-turn event choreography from previousData
-  let evtWombFillSurge = false;
-  let evtVagThrustIn = false;
-  let evtConceivedNow = false;
-  let evtEjaculated = false;
-  let evtMilkLetdown = false;
-  let evtAnalFillSurge = false;
-  let evtAnalThrustIn = false;
-  let evtProstateSpike = false;
-  let evtBladderSurge = false;
-  let wombFillDeltaY = 0;
-  let vagThrustDeltaY = 0;
-  let analFillDeltaY = 0;
-  let analThrustDeltaY = 0;
-  let semenDeltaY = 0;
-
-  if (prevStats) {
-    const prevWombFull = clampPercent(prevStats.womb_fullness_pct);
-    const prevVagDepth = vagDepthValue(prevStats);
-    const prevAnalFull = clampPercent(prevStats.anal_fullness_pct);
-    const prevAnalDepth = clampPercent(prevStats.anal_depth_pct);
-    const prevProstate = clampPercent(prevStats.prostate_stimulation_pct);
-    const prevBladder = clampPercent(prevStats.bladder_fullness_pct);
-    const prevSemenPct = semenPercent(prevStats);
-    const prevRefMin = Number(prevStats.refractory_minutes) || 0;
-    const prevMilkMl = Number(prevStats.milk_ml) || 0;
-    const currMilkMl = Number(stats.milk_ml) || 0;
-
-    if (wombFull > prevWombFull) {
-      evtWombFillSurge = true;
-      wombFillDeltaY = roundCoord(wombFillTop(prevWombFull) - wombFillTop(wombFull));
-    }
-    if (vagDepth > prevVagDepth) {
-      evtVagThrustIn = true;
-      vagThrustDeltaY = roundCoord(vagShaftTopY(prevStats) - vagShaftTopY(stats));
-    }
-    evtConceivedNow = !isConceived(prevStats) && conceived;
-    if (semenPct < prevSemenPct || refMin > prevRefMin) {
-      evtEjaculated = true;
-      semenDeltaY = roundCoord(semenFillTop(prevSemenPct) - semenFillTop(semenPct));
-    }
-    evtMilkLetdown = currMilkMl < prevMilkMl || (!prevStats.lactating && lactating);
-    if (analFull > prevAnalFull) {
-      evtAnalFillSurge = true;
-      analFillDeltaY = roundCoord(analFillTop(prevAnalFull) - analFillTop(analFull));
-    }
-    if (analDepth > prevAnalDepth) {
-      evtAnalThrustIn = true;
-      analThrustDeltaY = roundCoord(analShaftTopY(prevStats) - analShaftTopY(stats));
-    }
-    evtProstateSpike = prostateStim - prevProstate >= 12;
-    evtBladderSurge = bladderFull - prevBladder >= 12;
-  }
-
-  const cervixTip = `Cervix · ${cLabel} · Os ${osR.toFixed(1)}mm`;
-  const wombTip = conceived
-    ? `Uterus · Pregnant (${Number(stats.days_preg) || 0}d) · ${wombFull}%`
-    : `Uterus · ${wombFull}% Full · ${receptivity}% Receptive`;
-  const ovaryTip = isOvulating
-    ? `Ovaries · Ovulating · ${fertilityRiskLabel(stats)} Risk`
-    : `Ovaries · ${cycleStageLabel(stats)} · ${fertilityRiskLabel(stats)}`;
-  const vagTip = isWombBreached
-    ? `Canal · ${vagDepth}% Womb Breach`
-    : isVagPenetrated
-      ? `Canal · ${vagDepth}% Depth · Clenching`
-      : isFertileMucus
-        ? `Canal · Fertile Mucus Active`
-        : `Canal · Resting`;
-  const breastTip = `Breasts${cup ? ` (${cup})` : ""} · ${breastFull}% Full${lactating ? " · Lactating" : ""}`;
-  const nippleTip = `Nipples · ${nippleSens}% Sensitivity${lactating ? " · Letdown" : ""}`;
-  const maleTip = refMin > 0
-    ? `Phallus · Recovery (~${refMin}m)`
-    : `Phallus · Ready · ${semenPct}% Loaded`;
-  const testesTip = `Testes · ${Number(stats.semen_ml ?? stats.semen_volume_ml) || 0}/${Number(stats.semen_capacity_ml) || 0} ml · ${maleFertilityLabel(stats)}`;
-  const analTip = isAnalPenetrated
-    ? `Rectum · ${analDepth}% Depth · ${analTight}% Tight`
-    : `Rectum · ${analFull}% Full · ${analTight}% Tight`;
-  const prostateTip = `Prostate · ${prostateStim}% Stimulated${isProstateHit ? " · Contact" : ""}`;
-  const bladderTip = `Bladder · ${bladderFull}% Full · ${bladderPress}% Pressure`;
-  const kidneyTip = `Renal · Ureters Active · ${bladderUrg}% Urge`;
-
-  return {
-    bpmPeriodSec,
-    clenchPeriodSec,
-    clenchScaleX,
-    analClampScaleX,
-    sloshDeg,
-    tremorAmpPx,
-    dripPeriodSec,
-    ductPulseSec,
-    ureterPeriodSec,
-    isOvulating,
-    isFertileMucus,
-    isVagPenetrated,
-    isCervixKissed,
-    isWombBreached,
-    isAnalPenetrated,
-    isProstateHit,
-    isHighArousal,
-    isBladderStrained,
-    isMilkLetdown,
-    isMaleLoaded,
-    isMaleRecovering,
-    evtWombFillSurge,
-    evtVagThrustIn,
-    evtConceivedNow,
-    evtEjaculated,
-    evtMilkLetdown,
-    evtAnalFillSurge,
-    evtAnalThrustIn,
-    evtProstateSpike,
-    evtBladderSurge,
-    wombFillDeltaY,
-    vagThrustDeltaY,
-    analFillDeltaY,
-    analThrustDeltaY,
-    semenDeltaY,
-    cervixTip,
-    wombTip,
-    ovaryTip,
-    vagTip,
-    breastTip,
-    nippleTip,
-    maleTip,
-    testesTip,
-    analTip,
-    prostateTip,
-    bladderTip,
-    kidneyTip,
-  };
-}
-
-const BOUND_PT_INTERACTION_HOSTS = new WeakSet<Element>();
-
-function triggerZoneTransientClass(el: Element | null, className: string, durationMs = 780): void {
-  if (!el || !(el instanceof HTMLElement)) return;
-  const timers = (el as HTMLElement & { __ptFxTimers?: Map<string, number> }).__ptFxTimers || new Map<string, number>();
-  (el as HTMLElement & { __ptFxTimers?: Map<string, number> }).__ptFxTimers = timers;
-  const existing = timers.get(className);
-  if (existing !== undefined) window.clearTimeout(existing);
-  el.classList.remove(className);
-  // Force reflow so rapid consecutive clicks cleanly restart the CSS keyframe
-  void el.offsetWidth;
-  el.classList.add(className);
-  timers.set(
-    className,
-    window.setTimeout(() => {
-      el.classList.remove(className);
-      timers.delete(className);
-    }, durationMs),
-  );
-}
-
-function showZoneHud(zone: Element | null, text: string, autoHideMs?: number): void {
-  if (!zone) return;
-  const hud = zone.querySelector<HTMLElement>(".pt-part-hud");
-  if (!hud) return;
-  const flagged = hud as HTMLElement & { __ptHudTimer?: number };
-  if (flagged.__ptHudTimer !== undefined) {
-    window.clearTimeout(flagged.__ptHudTimer);
-    flagged.__ptHudTimer = undefined;
-  }
-  hud.textContent = text;
-  hud.classList.add("is-visible");
-  if (autoHideMs) {
-    hud.classList.add("is-reflex");
-    flagged.__ptHudTimer = window.setTimeout(() => {
-      hud.classList.remove("is-visible", "is-reflex");
-      flagged.__ptHudTimer = undefined;
-    }, autoHideMs);
-  } else {
-    hud.classList.remove("is-reflex");
-  }
-}
-
-function hideZoneHud(zone: Element | null): void {
-  if (!zone) return;
-  const hud = zone.querySelector<HTMLElement>(".pt-part-hud");
-  if (!hud || hud.classList.contains("is-reflex")) return;
-  hud.classList.remove("is-visible");
-}
-
-function describeCycleDay(day: number): { phase: string; risk: string } {
-  if (day <= 5) return { phase: "Menstruation", risk: "Low" };
-  if (day <= 13) return { phase: "Follicular", risk: day >= 11 ? "Rising" : "Low" };
-  if (day <= 16) return { phase: "Ovulation", risk: "Peak" };
-  return { phase: "Luteal", risk: day <= 18 ? "Fading" : "Low" };
-}
-
-function bindPulseThreadInteractions(host: Element | null): void {
-  if (!host || BOUND_PT_INTERACTION_HOSTS.has(host)) return;
-  BOUND_PT_INTERACTION_HOSTS.add(host);
-
-  host.addEventListener("click", (event) => {
-    const target = event.target as Element | null;
-    const actionEl = target?.closest?.("[data-pt-action]") as Element | null;
-    if (!actionEl || !host.contains(actionEl)) return;
-    const zone = actionEl.closest(".pt-bio-zone");
-    const page = actionEl.closest(".pt-page");
-    const action = actionEl.getAttribute("data-pt-action") || "";
-
-    switch (action) {
-      case "clench-vag":
-        triggerZoneTransientClass(zone, "pt-fx-clench", 760);
-        showZoneHud(zone, "Reflex · Peristaltic Clench", 1150);
-        break;
-      case "pulse-cervix":
-        triggerZoneTransientClass(zone, "pt-fx-cervix", 820);
-        showZoneHud(zone, "Reflex · Cervical Spasm", 1150);
-        if (page) {
-          const breastZone = page.querySelector(".pt-zone-breast");
-          if (breastZone) {
-            triggerZoneTransientClass(breastZone, "pt-fx-oxytocin", 900);
-            showZoneHud(breastZone, "Coupled · Oxytocin Surge", 1100);
-          }
-        }
-        break;
-      case "pulse-ovary":
-        triggerZoneTransientClass(zone, "pt-fx-ovary", 860);
-        showZoneHud(zone, "Reflex · Follicular Pulse", 1150);
-        break;
-      case "pulse-breast":
-        triggerZoneTransientClass(zone, "pt-fx-letdown", 880);
-        showZoneHud(zone, "Reflex · Letdown Wave", 1150);
-        if (page) {
-          const wombZone = page.querySelector(".pt-zone-womb");
-          if (wombZone) {
-            triggerZoneTransientClass(wombZone, "pt-fx-oxytocin", 920);
-            showZoneHud(wombZone, "Coupled · Oxytocin Pulse", 1100);
-          }
-        }
-        break;
-      case "clench-anal":
-        triggerZoneTransientClass(zone, "pt-fx-clench", 760);
-        showZoneHud(zone, "Reflex · Sphincter Clamp", 1150);
-        break;
-      case "pulse-prostate":
-        triggerZoneTransientClass(zone, "pt-fx-prostate", 880);
-        showZoneHud(zone, "Reflex · Prostate Shockwave", 1150);
-        if (page) {
-          const maleZone = page.querySelector(".pt-zone-male");
-          if (maleZone) {
-            triggerZoneTransientClass(maleZone, "pt-fx-twitch", 880);
-            showZoneHud(maleZone, "Coupled · Arousal Twitch", 1100);
-          }
-        }
-        break;
-      case "pulse-male":
-        triggerZoneTransientClass(zone, "pt-fx-twitch", 780);
-        showZoneHud(zone, "Reflex · Vascular Throb", 1150);
-        break;
-      case "pulse-bladder":
-        triggerZoneTransientClass(zone, "pt-fx-strain", 800);
-        showZoneHud(zone, "Reflex · Detrusor Spasm", 1150);
-        break;
-      default:
-        break;
-    }
-  });
-
-  host.addEventListener("pointermove", (event) => {
-    const pointer = event as PointerEvent;
-    const target = pointer.target as Element | null;
-    if (!target || !host.contains(target)) return;
-
-    const ring = target.closest?.("[data-pt-ring]") as HTMLElement | null;
-    if (ring && host.contains(ring)) {
-      const rect = ring.getBoundingClientRect();
-      const dx = pointer.clientX - (rect.left + rect.width / 2);
-      const dy = pointer.clientY - (rect.top + rect.height / 2);
-      const deg = ((Math.atan2(dy, dx) * 180) / Math.PI + 90 + 360) % 360;
-      const day = Math.max(1, Math.min(28, Math.floor(deg / (360 / 28)) + 1));
-      const info = describeCycleDay(day);
-      ring.style.setProperty("--scrub-deg", `${deg.toFixed(1)}deg`);
-      ring.classList.add("is-scrubbing");
-      showZoneHud(ring.closest(".pt-bio-zone"), `Day ${day} · ${info.phase} · ${info.risk}`);
-      return;
-    }
-
-    const tipEl = target.closest?.("[data-pt-tip]") as Element | null;
-    if (tipEl && host.contains(tipEl)) {
-      const tip = tipEl.getAttribute("data-pt-tip");
-      if (tip) showZoneHud(tipEl.closest(".pt-bio-zone"), tip);
-    }
-  });
-
-  host.addEventListener("pointerout", (event) => {
-    const pointer = event as PointerEvent;
-    const target = pointer.target as Element | null;
-    const related = pointer.relatedTarget as Element | null;
-    if (!target) return;
-
-    const ring = target.closest?.("[data-pt-ring]") as HTMLElement | null;
-    if (ring && (!related || !ring.contains(related))) {
-      ring.classList.remove("is-scrubbing");
-      hideZoneHud(ring.closest(".pt-bio-zone"));
-    }
-
-    const zone = target.closest?.(".pt-bio-zone") as Element | null;
-    if (zone && (!related || !zone.contains(related))) {
-      hideZoneHud(zone);
-    }
-  });
-}
-
 function byId<T extends Element>(id: string): T | null {
   const scoped = panelRoot?.querySelector(`#${id}`) as T | null;
   if (scoped) return scoped;
@@ -1282,7 +726,8 @@ const PANEL_HTML = `
     <details id="sst-lumi-llm-section" class="sst-lumi-llm-section">
       <summary class="sst-lumi-llm-summary">Secondary LLM Generation</summary>
       <div class="sst-lumi-llm-controls">
-        <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-enable" type="checkbox" />Enable secondary LLM generation</label>
+        <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-enable" type="checkbox" />Enable secondary-only tracker generation</label>
+        <div class="sst-lumi-pack-hint">When enabled, the main RP model writes narrative only. SimTracker automatically calls the secondary LLM after every completed reply, whether or not the main model included a tracker. Disabling restores main-model tracker instructions.</div>
         <label>Connection Profile
           <select id="sst-lumi-llm-connection"><option value="">Loading connections...</option></select>
         </label>
@@ -1293,6 +738,7 @@ const PANEL_HTML = `
         <label>Temperature<input id="sst-lumi-llm-temp" type="number" min="0" max="2" step="0.1" value="0.7" /></label>
         <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-strip" type="checkbox" checked />Strip structural HTML from context</label>
         <button id="sst-lumi-llm-regenerate" type="button" class="sst-lumi-llm-regenerate" disabled>Regenerate Last Tracker</button>
+        <button id="sst-lumi-llm-latest-reply" type="button" class="sst-lumi-llm-regenerate" disabled>Generate Tracker for Latest Reply</button>
         <div id="sst-lumi-llm-status" class="sst-lumi-llm-status"></div>
       </div>
     </details>
@@ -1886,20 +1332,6 @@ function buildTemplateData(
   // an explicit opt-in for layouts that need one world panel around all cards.
   const trackerLevel = preset.extSettings?.renderMode === "tracker";
   const statChanges = calculateStatChanges(characters, previousData);
-  const prevCharByName = new Map<string, CharacterStats>();
-  if (previousData) {
-    for (const prevChar of normalizeCharacters(previousData)) {
-      const pStats = prevChar as CharacterStats;
-      const pName = typeof pStats.name === "string" ? pStats.name : "";
-      if (!pName) continue;
-      const pNested = pStats && typeof pStats === "object" && typeof pStats.stats === "object" && pStats.stats !== null;
-      const mergedPrev: CharacterStats = pNested
-        ? { ...pStats, ...(pStats.stats as CharacterStats) }
-        : { ...pStats };
-      if (pNested) delete mergedPrev.stats;
-      prevCharByName.set(pName, mergedPrev);
-    }
-  }
 
   const characterPayload = characters.map((character) => {
     const stats = character as CharacterStats;
@@ -1934,8 +1366,6 @@ function buildTemplateData(
       inactiveReason: Number(stats.inactiveReason || 0),
     };
 
-    const prevStats = prevCharByName.get(name) || null;
-
     return {
       name,
       characterName: name,
@@ -1943,7 +1373,6 @@ function buildTemplateData(
       currentTime,
       stats: resolvedStats,
       breastGeometry: computeBreastGeometry(resolvedStats),
-      physiology: computePulsePhysiology(resolvedStats, prevStats),
       bgColor,
       darkerBgColor: darkenColor(bgColor),
       reactionEmoji: getReactionEmoji(stats.last_react),
@@ -2002,7 +1431,6 @@ function renderTracker(
     return;
   }
   injectSanitized(markup.html);
-  bindPulseThreadInteractions(body);
 }
 
 function buildTrackerMarkup(
@@ -2177,6 +1605,7 @@ export function setup(ctx: SpindleFrontendContext) {
   let connections: ConnectionProfile[] = [];
   let modelCombobox: SpindleModelComboboxHandle | null = null;
   let currentChatId: string | null = null;
+  let manualTrackerAction: { chatId: string; kind: "last-tracker" | "latest-reply" } | null = null;
 
   const removePanelStyle = ctx.dom.addStyle(PANEL_CSS);
   const mountRoot = ctx.ui.mount("settings_extensions");
@@ -2254,16 +1683,23 @@ export function setup(ctx: SpindleFrontendContext) {
   const hasPermission = (name: string): boolean => grantedPermissions.includes(name);
 
   const updateRegenerateButton = () => {
-    const btn = byId<HTMLButtonElement>("sst-lumi-llm-regenerate");
-    if (!btn) return;
+    const trackedBtn = byId<HTMLButtonElement>("sst-lumi-llm-regenerate");
+    const latestReplyBtn = byId<HTMLButtonElement>("sst-lumi-llm-latest-reply");
     const llmAvailable =
       hasPermission("generation") && hasPermission("chat_mutation") && hasPermission("generation_parameters");
-    btn.disabled = !(config.useSecondaryLLM && llmAvailable && currentChatId);
-    btn.title = btn.disabled
-      ? "Regenerate becomes available once a chat is open and the secondary LLM is enabled"
-      : latestTrackerMessageId
-        ? "Strip the existing tracker block and ask the secondary LLM to produce a fresh one"
-        : "Run the secondary LLM against the latest assistant message";
+    const disabled = !(config.useSecondaryLLM && llmAvailable && currentChatId);
+    if (trackedBtn) {
+      trackedBtn.disabled = disabled;
+      trackedBtn.title = disabled
+        ? "Requires an open chat, secondary LLM enabled, and generation permissions"
+        : "Replace the most recent existing tracker; preserve the original if regeneration fails";
+    }
+    if (latestReplyBtn) {
+      latestReplyBtn.disabled = disabled;
+      latestReplyBtn.title = disabled
+        ? "Requires an open chat, secondary LLM enabled, and generation permissions"
+        : "Generate or safely replace a tracker on the newest AI reply, even if that reply has no tracker";
+    }
   };
 
   const updatePermissionGatedControls = () => {
@@ -2541,7 +1977,6 @@ export function setup(ctx: SpindleFrontendContext) {
           sideAppMount.mount.root.innerHTML = `<div class="sst-side-tracker-root sst-side-${side}">${markup.html}</div>`;
         }
         bindSidePanelTabs(sideAppMount.mount.root);
-        bindPulseThreadInteractions(sideAppMount.mount.root);
         return;
       }
 
@@ -2557,7 +1992,6 @@ export function setup(ctx: SpindleFrontendContext) {
         mount.root.innerHTML = `<div class="sst-side-tracker-root sst-side-${side}">${markup.html}</div>`;
         sideAppMount = { mount, side };
         bindSidePanelTabs(mount.root);
-        bindPulseThreadInteractions(mount.root);
         return;
       } catch {
         // mountApp failed — fall through to legacy
@@ -2572,7 +2006,6 @@ export function setup(ctx: SpindleFrontendContext) {
     const wrapped = `<div class="sst-side-tracker-root ${sideClass}">${markup.html}</div>`;
     sideTrackerMount = ctx.dom.inject(sidebarRoot, wrapped, "beforeend");
     bindSidePanelTabs(sidebarRoot);
-    bindPulseThreadInteractions(sidebarRoot);
   };
 
   // Pulse Thread (and similar CSS-only tab templates) gate visibility on
@@ -2687,7 +2120,6 @@ export function setup(ctx: SpindleFrontendContext) {
       existingMount!.innerHTML = markup.html;
       trackerMessageRenders.set(messageId, { data, preset, previousData, mode });
       restoreFormControlState(existingMount!);
-      bindPulseThreadInteractions(existingMount!);
       return;
     }
 
@@ -2712,7 +2144,6 @@ export function setup(ctx: SpindleFrontendContext) {
     trackerMessageMounts.set(messageId, mount);
     trackerMessageRenders.set(messageId, { data, preset, previousData, mode });
     restoreFormControlState(mount);
-    bindPulseThreadInteractions(mount);
   };
 
   const handleTrackerPayload = (raw: string, sourceContent: string, messageId: string | null = null) => {
@@ -2922,7 +2353,10 @@ export function setup(ctx: SpindleFrontendContext) {
     if (obj?.type === "secondary_generation_started") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
       if (!isActivityForActiveChat(responseChatId)) return;
-      setLLMStatus("Generating tracker data...", "generating");
+      const kind = manualTrackerAction?.chatId === responseChatId ? manualTrackerAction.kind : null;
+      setLLMStatus(kind === "latest-reply" ? "Generating tracker for latest AI reply..."
+        : kind === "last-tracker" ? "Regenerating last existing tracker..."
+        : "Generating tracker data...", "generating");
       setStatus("Secondary LLM generating...");
       const startedId = typeof obj.messageId === "string" ? obj.messageId : null;
       if (startedId) showGeneratingIndicator(startedId);
@@ -2931,7 +2365,11 @@ export function setup(ctx: SpindleFrontendContext) {
     if (obj?.type === "secondary_generation_complete") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
       if (!isActivityForActiveChat(responseChatId)) return;
-      setLLMStatus(obj.via === "typesafe-fast-lane" ? "Tracker appended via TypeSafe quick path" : "Generation complete");
+      const kind = manualTrackerAction?.chatId === responseChatId ? manualTrackerAction.kind : null;
+      setLLMStatus(kind === "latest-reply" ? "Latest AI reply tracker generated successfully"
+        : kind === "last-tracker" ? "Last existing tracker regenerated successfully"
+        : obj.via === "typesafe-fast-lane" ? "Tracker appended via TypeSafe quick path" : "Generation complete");
+      if (kind) manualTrackerAction = null;
       const content = typeof obj.content === "string" ? obj.content : null;
       const messageId = typeof obj.messageId === "string" ? obj.messageId : null;
       if (messageId) hideGeneratingIndicator(messageId);
@@ -2941,6 +2379,7 @@ export function setup(ctx: SpindleFrontendContext) {
     if (obj?.type === "secondary_generation_skipped") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
       if (!isActivityForActiveChat(responseChatId)) return;
+      if (manualTrackerAction?.chatId === responseChatId) manualTrackerAction = null;
       setLLMStatus("No tracker changes needed (TypeSafe gate)");
       setStatus("Tracker unchanged — TypeSafe gate found no state changes.");
       const skippedId = typeof obj.messageId === "string" ? obj.messageId : null;
@@ -2951,6 +2390,7 @@ export function setup(ctx: SpindleFrontendContext) {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
       if (!isActivityForActiveChat(responseChatId)) return;
       const msg = typeof obj.message === "string" ? obj.message : "Generation failed";
+      if (manualTrackerAction?.chatId === responseChatId) manualTrackerAction = null;
       setLLMStatus(msg, "error");
       const errorId = typeof obj.messageId === "string" ? obj.messageId : null;
       if (errorId) hideGeneratingIndicator(errorId);
@@ -3103,6 +2543,7 @@ export function setup(ctx: SpindleFrontendContext) {
     if (!chatId || chatId === currentChatId) return;
     trackerSelectionRevision += 1;
     currentChatId = chatId;
+    manualTrackerAction = null;
     awaitingLatestTrackerChatId = chatId;
     pendingTrackerPayload = null;
     updateRegenerateButton();
@@ -3407,14 +2848,30 @@ export function setup(ctx: SpindleFrontendContext) {
       setLLMStatus("Open a chat first to regenerate", "error");
       return;
     }
-    setLLMStatus("Regenerating tracker...", "generating");
+    manualTrackerAction = { chatId: currentChatId, kind: "last-tracker" };
+    setLLMStatus("Regenerating the last existing tracker...", "generating");
     ctx.sendToBackend({
       type: "regenerate_secondary_tracker",
       chatId: currentChatId,
-      // Hint the message we last rendered a tracker for, if any. Backend
-      // falls back to the latest assistant message when this is absent
-      // or stale, so a missing hint is fine.
+      // Preserve this button's historical behavior: select the most recent
+      // tracked assistant reply, even when newer untracked replies exist.
       messageId: latestTrackerMessageId ?? undefined,
+    });
+  });
+
+  const llmLatestReplyBtn = byId<HTMLButtonElement>("sst-lumi-llm-latest-reply");
+  llmLatestReplyBtn?.addEventListener("click", () => {
+    if (!currentChatId) {
+      setLLMStatus("Open a chat first to generate a tracker", "error");
+      return;
+    }
+    manualTrackerAction = { chatId: currentChatId, kind: "latest-reply" };
+    setLLMStatus("Generating tracker for the latest AI reply...", "generating");
+    ctx.sendToBackend({
+      type: "generate_latest_reply_tracker",
+      chatId: currentChatId,
+      // Deliberately DO NOT send latestTrackerMessageId. The backend
+      // resolves the newest assistant message, whether tracked or not.
     });
   });
 

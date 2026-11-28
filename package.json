@@ -1,11 +1,12 @@
 {
   "name": "silly-sim-tracker-lumiverse",
-  "version": "1.5.0",
+  "version": "1.5.2-secondaryonly.2",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "bun run build.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node tests/tracker_context.test.mjs && node tests/tracker_integrity.test.mjs && node tests/tracker_latest_reply.test.mjs && node tests/tracker_frontend_wiring.test.mjs && node tests/tracker_prompt_scope.test.mjs && node tests/tracker_secondary_only.test.mjs && node tests/tracker_chat_scoped_macro.test.mjs"
   },
   "devDependencies": {
     "handlebars": "^4.7.8",

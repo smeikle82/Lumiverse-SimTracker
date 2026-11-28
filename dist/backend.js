@@ -3108,7 +3108,7 @@ Each character has:
 var pulse_thread_tracker_default = {
   templateName: "Pulse Thread Tracker",
   templateAuthor: "Prolix OCs",
-  trackerDesc: "Narrative character tracker with fertility, womb fullness, semen volume, and refractory gauges.",
+  trackerDesc: "Narrative character tracker with fertility, womb fullness, semen volume, refractory, and bladder/urination gauges.",
   templatePosition: "BOTTOM",
   htmlTemplate: `<!-- TEMPLATE NAME: Pulse Thread Tracker -->
 <!-- AUTHOR: Prolix OCs -->
@@ -3124,23 +3124,22 @@ var pulse_thread_tracker_default = {
     .pulse-tabbed-root {
         --pt-font: var(--lumiverse-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
         --pt-scale: var(--lumiverse-font-scale, 1);
-        --pt-bg-deep: var(--lumiverse-bg-deep, rgba(11, 10, 20, 0.94));
-        --pt-bg-glass: var(--lcs-glass-bg, color-mix(in srgb, var(--lumiverse-bg, rgba(28, 25, 46, 0.95)) 84%, transparent));
-        --pt-surface: color-mix(in srgb, var(--pt-bg-glass) 78%, var(--lumiverse-fill-subtle, rgba(0, 0, 0, 0.14)) 22%);
-        --pt-surface-strong: color-mix(in srgb, var(--pt-bg-glass) 60%, var(--lumiverse-fill, rgba(0, 0, 0, 0.22)) 40%);
-        --pt-stage-bg: color-mix(in srgb, var(--pt-bg-deep) 88%, #07050f 12%);
+        --pt-bg-deep: var(--lumiverse-bg-deep, rgba(12, 12, 22, 0.92));
+        --pt-bg-glass: var(--lcs-glass-bg, color-mix(in srgb, var(--lumiverse-bg, rgba(30, 28, 48, 0.95)) 84%, transparent));
+        --pt-surface: color-mix(in srgb, var(--pt-bg-glass) 78%, var(--lumiverse-fill-subtle, rgba(0, 0, 0, 0.10)) 22%);
+        --pt-surface-strong: color-mix(in srgb, var(--pt-bg-glass) 62%, var(--lumiverse-fill, rgba(0, 0, 0, 0.15)) 38%);
         --pt-border: var(--lcs-glass-border, var(--lumiverse-border, rgba(255, 255, 255, 0.10)));
-        --pt-border-hover: var(--lcs-glass-border-hover, var(--lumiverse-border-hover, rgba(255, 255, 255, 0.18)));
+        --pt-border-hover: var(--lcs-glass-border-hover, var(--lumiverse-border-hover, rgba(255, 255, 255, 0.16)));
         --pt-blur: min(var(--lcs-glass-soft-blur, 6px), 8px);
         --pt-radius: calc(var(--lcs-radius, 14px) + 12px);
-        --pt-radius-sm: calc(var(--lcs-radius-sm, 8px) + 6px);
+        --pt-radius-sm: calc(var(--lcs-radius-sm, 8px) + 4px);
         --pt-radius-xs: var(--lcs-radius-sm, 8px);
         --pt-transition: var(--lcs-transition, 220ms cubic-bezier(0.4, 0, 0.2, 1));
         --pt-transition-fast: var(--lcs-transition-fast, 120ms cubic-bezier(0.4, 0, 0.2, 1));
 
-        --pt-txt: var(--lumiverse-text, #edeaf6);
-        --pt-txt-dim: var(--lumiverse-text-muted, #948caf);
-        --pt-txt-soft: var(--lumiverse-text-dim, #736b8e);
+        --pt-txt: var(--lumiverse-text, #e8e6f0);
+        --pt-txt-dim: var(--lumiverse-text-muted, #9088a8);
+        --pt-txt-soft: var(--lumiverse-text-dim, #706889);
         --pt-accent: var(--lumiverse-primary-text, #c9a6ff);
         --pt-gold: #ffd700;
 
@@ -3154,7 +3153,6 @@ var pulse_thread_tracker_default = {
         --cy-ovu: #ffd700;
         --cy-lut: #a55eea;
         --cy-preg: #f6d365;
-        --cy-rut: #d946ef;
 
         --st-app: #2ecc71;
         --st-neu: #f1c40f;
@@ -3174,18 +3172,13 @@ var pulse_thread_tracker_default = {
         overflow: hidden;
         isolation: isolate;
         contain: layout style paint;
-        box-shadow:
-            var(--lumiverse-highlight-inset, inset 0 1px 0 rgba(255, 255, 255, 0.11)),
-            inset 0 -1px 0 rgba(0, 0, 0, 0.4),
-            0 18px 42px rgba(0, 0, 0, 0.34);
+        box-shadow: var(--lumiverse-highlight-inset, inset 0 1px 0 rgba(255, 255, 255, 0.08));
         border: 1px solid var(--pt-border);
-        background:
-            radial-gradient(ellipse 80% 35% at 50% 0%, color-mix(in srgb, var(--pt-accent) 10%, transparent), transparent 65%),
-            linear-gradient(
-                180deg,
-                color-mix(in srgb, var(--pt-bg-glass) 76%, var(--pt-bg-deep) 24%) 0%,
-                color-mix(in srgb, var(--pt-bg-deep) 96%, transparent) 100%
-            );
+        background: linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--pt-bg-glass) 78%, var(--pt-bg-deep) 22%) 0%,
+            color-mix(in srgb, var(--pt-bg-deep) 94%, transparent) 100%
+        );
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
     }
@@ -3224,8 +3217,8 @@ var pulse_thread_tracker_default = {
        ========================================= */
     .pt-tab-bar {
         display: flex;
-        gap: 7px;
-        padding: 14px 18px 2px 18px;
+        gap: 6px;
+        padding: 14px 18px 0 18px;
         max-width: 100%;
         min-width: 0;
         overflow-x: auto;
@@ -3245,21 +3238,18 @@ var pulse_thread_tracker_default = {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 6px 13px 6px 8px;
-        border-radius: 999px;
+        padding: 6px 12px;
+        border-radius: calc(var(--pt-radius-sm) + 2px);
         background: var(--pt-surface);
         border: 1px solid var(--pt-border);
         cursor: pointer;
-        box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.08),
-            0 3px 10px rgba(0, 0, 0, 0.22);
         transition:
             background var(--pt-transition-fast),
             border-color var(--pt-transition-fast),
             box-shadow var(--pt-transition-fast),
             opacity var(--pt-transition-fast),
             transform var(--pt-transition-fast);
-        opacity: 0.62;
+        opacity: 0.64;
         white-space: nowrap;
         flex-shrink: 0;
         scroll-snap-align: start;
@@ -3268,8 +3258,7 @@ var pulse_thread_tracker_default = {
     }
 
     .pt-tab:hover {
-        opacity: 0.94;
-        transform: translateY(-1px);
+        opacity: 0.92;
         background: var(--pt-surface-strong);
         border-color: var(--pt-border-hover);
     }
@@ -3282,19 +3271,14 @@ var pulse_thread_tracker_default = {
         align-items: center;
         justify-content: center;
         font-size: calc(11px * var(--pt-scale));
-        font-weight: 800;
+        font-weight: 700;
         text-transform: uppercase;
         background: color-mix(in srgb, var(--pt-surface-strong) 88%, transparent);
-        box-shadow:
-            inset 0 1px 1px rgba(255, 255, 255, 0.35),
-            inset 0 -2px 3px rgba(0, 0, 0, 0.4),
-            0 2px 6px rgba(0, 0, 0, 0.35);
     }
 
     .pt-tab-name {
         font-size: calc(12px * var(--pt-scale));
-        font-weight: 650;
-        letter-spacing: 0.1px;
+        font-weight: 600;
     }
 
     /* Active tab styling via radio:checked (supports up to 10 characters) */
@@ -3309,12 +3293,9 @@ var pulse_thread_tracker_default = {
     .pt-char-radio:nth-of-type(9):checked ~ .pt-tab-bar .pt-tab:nth-child(9),
     .pt-char-radio:nth-of-type(10):checked ~ .pt-tab-bar .pt-tab:nth-child(10) {
         opacity: 1;
-        background: color-mix(in srgb, var(--lumiverse-primary-010, rgba(201, 166, 255, 0.14)) 72%, var(--pt-surface-strong) 28%);
-        border-color: color-mix(in srgb, var(--pt-accent) 45%, var(--pt-border-hover));
-        box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.18),
-            0 0 0 1px color-mix(in srgb, var(--pt-accent) 22%, transparent),
-            0 6px 16px rgba(0, 0, 0, 0.34);
+        background: color-mix(in srgb, var(--lumiverse-primary-010, rgba(201, 166, 255, 0.10)) 68%, var(--pt-surface-strong) 32%);
+        border-color: var(--pt-border-hover);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--pt-accent) 16%, transparent);
     }
 
     /* =========================================
@@ -3326,11 +3307,11 @@ var pulse_thread_tracker_default = {
 
     .pt-page {
         display: none;
-        animation: ptPageIn 200ms cubic-bezier(0.22, 1, 0.36, 1);
+        animation: ptPageIn 180ms ease-out;
     }
 
     @keyframes ptPageIn {
-        from { opacity: 0; transform: translateY(7px); }
+        from { opacity: 0; transform: translateY(8px); }
         to { opacity: 1; transform: translateY(0); }
     }
 
@@ -3348,28 +3329,84 @@ var pulse_thread_tracker_default = {
     }
 
     /* =========================================
+       PER-CHARACTER CARD CONTENT
+       ========================================= */
+    .pt-card-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .pt-header-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: calc(17px * var(--pt-scale));
+        font-weight: 700;
+        text-transform: uppercase;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        flex-shrink: 0;
+    }
+
+    .pt-header-info h3 {
+        margin: 0;
+        font-size: calc(15px * var(--pt-scale));
+        font-weight: 700;
+        letter-spacing: -0.3px;
+    }
+
+    .pt-header-meta {
+        font-size: calc(10px * var(--pt-scale));
+        color: var(--pt-txt-dim);
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        font-weight: 600;
+    }
+
+    .pt-header-badges {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .pt-badge-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+    }
+
+    .pt-bio-mini {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: calc(11px * var(--pt-scale));
+        flex-shrink: 0;
+    }
+
+    /* =========================================
        MONOLOGUE
        ========================================= */
     .pt-mono {
         position: relative;
-        background:
-            radial-gradient(ellipse 60% 100% at 0% 0%, color-mix(in srgb, var(--pt-accent) 7%, transparent), transparent 65%),
-            color-mix(in srgb, var(--pt-surface-strong) 92%, transparent);
+        background: color-mix(in srgb, var(--pt-surface-strong) 94%, transparent);
         border: 1px solid var(--pt-border);
         border-radius: var(--pt-radius-sm);
-        padding: 25px 15px 12px 15px;
+        padding: 24px 14px 12px 14px;
         font-style: italic;
         font-size: calc(13px * var(--pt-scale));
         line-height: 1.5;
         color: var(--pt-txt);
         margin-bottom: 14px;
-        box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.08),
-            inset 0 -8px 20px rgba(0, 0, 0, 0.22);
-    }
-
-    .pt-mono p {
-        margin: 0;
     }
 
     .pt-mono-tag {
@@ -3377,276 +3414,127 @@ var pulse_thread_tracker_default = {
         top: 6px;
         left: 12px;
         font-size: calc(8.5px * var(--pt-scale));
-        font-style: normal;
         text-transform: uppercase;
         font-weight: 800;
-        letter-spacing: 1.1px;
-        color: color-mix(in srgb, var(--pt-accent) 68%, var(--pt-txt-soft));
-        background: color-mix(in srgb, var(--pt-bg-deep) 88%, transparent);
+        letter-spacing: 1px;
+        color: var(--pt-txt-soft);
+        background: color-mix(in srgb, var(--pt-bg-deep) 84%, transparent);
         padding: 2px 8px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,0.09);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+        border-radius: 4px;
+        border: 1px solid rgba(255,255,255,0.08);
     }
 
     /* =========================================
-       BIO ZONES & 3D SPECIMEN CHAMBERS
+       BIO ZONES (Fertility / Refractory)
        ========================================= */
     .pt-bio-stack {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, max(310px, calc(50% - 7px))), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
         gap: 12px;
         margin-bottom: 16px;
         align-items: stretch;
     }
 
-    .pt-bio-stack > .pt-bio-zone:last-child:nth-child(odd) {
-        grid-column: 1 / -1;
+    .pt-bio-column {
+        display: grid;
+        gap: 12px;
+        grid-auto-rows: 1fr;
     }
 
     .pt-bio-zone {
-        position: relative;
         display: grid;
-        grid-template-columns: 156px minmax(0, 1fr);
+        grid-template-columns: 140px minmax(0, 1fr);
         align-items: center;
-        gap: 16px;
+        gap: 14px;
         padding: 14px 16px;
         background:
-            radial-gradient(ellipse 90% 60% at 18% 12%, color-mix(in srgb, var(--zone-tint, var(--pt-accent)) 11%, transparent), transparent 58%),
-            linear-gradient(155deg, color-mix(in srgb, var(--pt-surface-strong) 92%, transparent) 0%, color-mix(in srgb, var(--pt-surface) 98%, transparent) 100%);
+            radial-gradient(circle at 20% 12%, color-mix(in srgb, var(--pt-accent) 10%, transparent), transparent 32%),
+            linear-gradient(135deg, color-mix(in srgb, var(--pt-surface-strong) 90%, transparent), color-mix(in srgb, var(--pt-surface) 96%, transparent));
         border-radius: var(--pt-radius-sm);
         border: 1px solid var(--pt-border);
-        box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.09),
-            inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-            0 10px 24px rgba(0, 0, 0, 0.24);
         min-width: 0;
-        transition: border-color var(--pt-transition-fast), box-shadow var(--pt-transition-fast);
     }
 
-    .pt-bio-zone:hover {
-        border-color: color-mix(in srgb, var(--zone-tint, var(--pt-accent)) 28%, var(--pt-border-hover));
-        box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.13),
-            inset 0 -1px 0 rgba(0, 0, 0, 0.38),
-            0 14px 30px rgba(0, 0, 0, 0.30);
+    .pt-bio-zone.pt-bio-compact {
+        grid-template-columns: 38px 1fr;
+        padding: 10px 12px;
     }
 
-    .pt-bio-zone.pt-zone-cycle { --zone-tint: var(--pt-accent); }
-    .pt-bio-zone.pt-zone-womb { --zone-tint: #ff7aa2; }
-    .pt-bio-zone.pt-zone-male { --zone-tint: #b8c7ff; }
-    .pt-bio-zone.pt-zone-breast { --zone-tint: #ff8fb8; }
-    .pt-bio-zone.pt-zone-anal { --zone-tint: #d946ef; }
-    .pt-bio-zone.pt-zone-bladder { --zone-tint: #ffd86b; }
+    .pt-bio-ready-dot {
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--pt-accent);
+        background: color-mix(in srgb, var(--lumiverse-primary-010, rgba(201, 166, 255, 0.08)) 84%, transparent);
+        border: 1px solid color-mix(in srgb, var(--pt-accent) 24%, var(--pt-border));
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--pt-accent) 10%, transparent);
+        font-size: calc(14px * var(--pt-scale));
+        font-weight: 900;
+    }
 
-    /* Recessed 3D illuminated display chamber behind every anatomical SVG */
-    .pt-stage {
+    /* --- FEMALE: Fertility / Womb Dial --- */
+    .pt-fertility-ring {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
         position: relative;
-        border-radius: calc(var(--pt-radius-sm) - 2px);
-        background:
-            radial-gradient(ellipse 75% 45% at 50% 10%, color-mix(in srgb, var(--stage-glow, var(--zone-tint, var(--pt-accent))) 16%, transparent), transparent 68%),
-            radial-gradient(ellipse 68% 28% at 50% 96%, color-mix(in srgb, var(--stage-glow, var(--zone-tint, var(--pt-accent))) 10%, transparent), transparent 72%),
-            linear-gradient(180deg, rgba(6, 5, 13, 0.72) 0%, rgba(13, 10, 22, 0.56) 55%, rgba(5, 4, 11, 0.80) 100%);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        box-shadow:
-            inset 0 12px 26px rgba(0, 0, 0, 0.52),
-            inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-            0 1px 0 rgba(255, 255, 255, 0.05);
-        padding: 10px 6px;
-        overflow: hidden;
+        flex-shrink: 0;
+        background: conic-gradient(
+            var(--cy-men) 0deg 64deg,
+            var(--cy-fol) 64deg 167deg,
+            var(--cy-ovu) 167deg 206deg,
+            var(--cy-lut) 206deg 309deg,
+            var(--cy-men) 309deg 360deg
+        );
+        padding: 6px;
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 8px 20px rgba(0,0,0,0.24);
     }
 
-    /* Subtle curved overhead glass reflection + corner reticle ticks */
-    .pt-stage::before {
+    .pt-fertility-ring::before {
         content: '';
         position: absolute;
-        top: 0;
-        left: 12%;
-        right: 12%;
-        height: 1px;
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.24), transparent);
-        pointer-events: none;
-    }
-
-    .pt-stage::after {
-        content: '';
-        position: absolute;
-        inset: 5px;
-        border-radius: calc(var(--pt-radius-sm) - 6px);
+        inset: 10px;
+        border-radius: 50%;
         background:
-            linear-gradient(to right, rgba(255,255,255,0.14) 7px, transparent 7px) 0 0 / 100% 1px no-repeat,
-            linear-gradient(to bottom, rgba(255,255,255,0.14) 7px, transparent 7px) 0 0 / 1px 100% no-repeat,
-            linear-gradient(to left, rgba(255,255,255,0.14) 7px, transparent 7px) 100% 0 / 100% 1px no-repeat,
-            linear-gradient(to bottom, rgba(255,255,255,0.14) 7px, transparent 7px) 100% 0 / 1px 100% no-repeat,
-            linear-gradient(to right, rgba(255,255,255,0.12) 7px, transparent 7px) 0 100% / 100% 1px no-repeat,
-            linear-gradient(to top, rgba(255,255,255,0.12) 7px, transparent 7px) 0 100% / 1px 100% no-repeat,
-            linear-gradient(to left, rgba(255,255,255,0.12) 7px, transparent 7px) 100% 100% / 100% 1px no-repeat,
-            linear-gradient(to top, rgba(255,255,255,0.12) 7px, transparent 7px) 100% 100% / 1px 100% no-repeat;
-        opacity: 0.45;
-        pointer-events: none;
+            radial-gradient(circle at 50% 42%, rgba(255,255,255,0.08), transparent 38%),
+            var(--pt-bg-deep);
+        z-index: 1;
     }
 
-    /* --- FEMALE: 3D Machined Fertility Chronometer --- */
     .pt-fertility-visuals {
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
-        min-height: 152px;
+        gap: 10px;
     }
 
-    .pt-fertility-ring {
-        width: 126px;
-        height: 126px;
-        border-radius: 50%;
-        position: relative;
-        flex-shrink: 0;
-        background:
-            repeating-conic-gradient(
-                from -0.6deg,
-                rgba(8, 6, 16, 0.55) 0deg 1.1deg,
-                transparent 1.1deg 12.857deg
-            ),
-            conic-gradient(
-                var(--cy-men) 0deg 64deg,
-                var(--cy-fol) 64deg 167deg,
-                var(--cy-ovu) 167deg 206deg,
-                var(--cy-lut) 206deg 309deg,
-                var(--cy-men) 309deg 360deg
-            );
-        padding: 7px;
-        box-shadow:
-            0 12px 26px rgba(0, 0, 0, 0.54),
-            0 0 18px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 16%, transparent),
-            inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
-            inset 0 -2px 4px rgba(0, 0, 0, 0.65);
-    }
-
-    /* Recessed dark chronometer well */
-    .pt-fertility-ring::before {
-        content: '';
-        position: absolute;
-        inset: 11px;
-        border-radius: 50%;
-        background:
-            radial-gradient(circle at 38% 30%, rgba(255, 255, 255, 0.08), transparent 44%),
-            linear-gradient(160deg, #0b0816 0%, #161126 55%, #090712 100%);
-        box-shadow:
-            inset 0 6px 14px rgba(0, 0, 0, 0.78),
-            inset 0 -1px 1px rgba(255, 255, 255, 0.14);
-        z-index: 1;
-    }
-
-    /* Outer glossy bezel glint */
-    .pt-fertility-ring::after {
-        content: '';
-        position: absolute;
-        inset: -2px;
-        border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, transparent 32%, transparent 72%, rgba(0, 0, 0, 0.32) 100%);
-        pointer-events: none;
-        z-index: 2;
-    }
-
-    /* 3D Convex Glass Core Orb */
     .pt-fertility-core {
         position: absolute;
-        inset: 24px;
+        inset: 28px;
         border-radius: 50%;
         z-index: 2;
         background:
-            radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.24) 0%, transparent 34%),
-            radial-gradient(circle at 50% 78%, color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 34%, transparent) 0%, transparent 62%),
-            radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 16%, #19132a) 0%, #0d0919 88%);
-        border: 1px solid color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 44%, rgba(255, 255, 255, 0.14));
-        box-shadow:
-            inset 0 2px 4px rgba(255, 255, 255, 0.18),
-            inset 0 -6px 12px rgba(0, 0, 0, 0.65),
-            0 6px 16px rgba(0, 0, 0, 0.5),
-            0 0 14px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 22%, transparent);
-    }
-
-    .pt-fertility-core::before {
-        content: '';
-        position: absolute;
-        top: 6px;
-        left: 14px;
-        right: 14px;
-        height: 18px;
-        border-radius: 50%;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 100%);
-        pointer-events: none;
+            radial-gradient(circle at 50% 25%, color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 20%, transparent), transparent 62%),
+            rgba(0,0,0,0.26);
+        border: 1px solid color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 38%, rgba(255,255,255,0.10));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 18px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 10%, transparent);
     }
 
     .pt-fertility-core::after {
         content: '';
         position: absolute;
-        inset: 10px;
+        inset: 14px;
         border-radius: 50%;
-        background: radial-gradient(circle, color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 28%, rgba(255,255,255,0.08)) 0%, transparent 72%);
+        background: radial-gradient(circle, color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 32%, rgba(255,255,255,0.12)) 0%, transparent 70%);
         opacity: 0.9;
     }
 
-    .pt-fertility-marker {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 11px;
-        height: 11px;
-        border-radius: 50%;
-        background: radial-gradient(circle at 32% 30%, #ffffff 0%, #ffffff 42%, currentColor 100%);
-        border: 1.5px solid rgba(10, 8, 20, 0.72);
-        box-shadow: 0 0 10px currentColor, 0 2px 5px rgba(0, 0, 0, 0.6);
-        z-index: 5;
-        transform: translate(-50%, -50%) rotate(var(--marker-deg)) translateY(-57.5px);
-        transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-
-    .pt-fertility-marker.ovulation-glow {
-        animation: ovuPulse 1.8s ease-in-out infinite;
-    }
-
-    @keyframes ovuPulse {
-        0%, 100% { box-shadow: 0 0 10px var(--cy-ovu), 0 2px 5px rgba(0,0,0,0.6); }
-        50% { box-shadow: 0 0 20px 5px var(--cy-ovu), 0 2px 5px rgba(0,0,0,0.6); }
-    }
-
-    .pt-fertility-label {
-        position: absolute;
-        inset: 22px;
-        border-radius: 50%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        font-size: calc(9.5px * var(--pt-scale));
-        font-weight: 700;
-        color: var(--pt-txt-dim);
-        z-index: 4;
-        text-transform: uppercase;
-        letter-spacing: 0.8px;
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
-    }
-
-    .pt-fertility-label strong {
-        color: #fff;
-        font-size: calc(20px * var(--pt-scale));
-        line-height: 1;
-        letter-spacing: -0.6px;
-        text-shadow: 0 2px 10px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 45%, rgba(0,0,0,0.8));
-    }
-
-    .pt-fertility-label span {
-        margin-top: 3px;
-        font-size: calc(8.5px * var(--pt-scale));
-        letter-spacing: 1px;
-    }
-
-    /* --- FEMALE: 3D Womb, Ovaries, Cervix & Vaginal Vessel --- */
     .pt-womb-vessel {
-        width: 156px;
-        height: 234px;
+        width: 140px;
+        height: 224px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -3657,84 +3545,53 @@ var pulse_thread_tracker_default = {
         height: 100%;
         display: block;
         overflow: visible;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+        filter: none;
     }
 
-    .pt-womb-tube-wall {
+    .pt-womb-outline {
         fill: none;
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 26%, #4a1e35 74%);
-        stroke-width: 7.4;
+        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 70%, white 30%);
+        stroke-width: 5;
         stroke-linecap: round;
         stroke-linejoin: round;
-    }
-
-    .pt-womb-tube-core {
-        fill: none;
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 52%, #a84c73 48%);
-        stroke-width: 4.4;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-    }
-
-    .pt-womb-tube-gloss {
-        fill: none;
-        stroke: rgba(255, 240, 248, 0.42);
-        stroke-width: 1.4;
-        stroke-linecap: round;
-    }
-
-    .pt-womb-fimbria {
-        fill: none;
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 58%, #e89bb8 42%);
-        stroke-width: 1.8;
-        stroke-linecap: round;
-        opacity: 0.88;
-    }
-
-    .pt-womb-wall {
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 64%, #ffd9e8 36%);
-        stroke-width: 1.45;
-        stroke-linejoin: round;
-    }
-
-    .pt-womb-rim-highlight {
-        fill: none;
-        stroke: rgba(255, 245, 250, 0.42);
-        stroke-width: 1.5;
-        stroke-linecap: round;
+        opacity: 0.95;
+        filter: none;
     }
 
     .pt-womb-inner {
-        stroke: rgba(12, 4, 10, 0.65);
-        stroke-width: 1.3;
-    }
-
-    .pt-womb-endometrium-bevel {
-        fill: none;
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 45%, rgba(255, 210, 228, 0.35));
-        stroke-width: 1.2;
-        opacity: 0.65;
+        fill: rgba(255,255,255,0.05);
+        stroke: rgba(255,255,255,0.08);
+        stroke-width: 1.5;
     }
 
     .pt-womb-ovary {
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 62%, rgba(255, 232, 242, 0.4));
-        stroke-width: 1.1;
+        fill: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 22%, rgba(255,255,255,0.08));
+        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 48%, rgba(255,255,255,0.12));
+        stroke-width: 1.2;
+        /* Anchor SVG transforms to the circle's own center so the conception
+           pulse breathes in place instead of translating toward (0,0). */
         transform-box: fill-box;
         transform-origin: center;
-        transition: filter 600ms ease-out, stroke 600ms ease-out;
+        transition: filter 600ms ease-out, fill 600ms ease-out, stroke 600ms ease-out;
     }
 
     .pt-womb-ovary.pulse {
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 86%, white 14%);
-        filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 80%, transparent));
+        fill: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 40%, rgba(255,255,255,0.16));
+        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 72%, rgba(255,255,255,0.22));
+        filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 70%, transparent));
         animation: ovaryPulse 2.4s ease-in-out infinite;
     }
 
+    /* Conception halo: an expanding ring behind each ovary. It sits at opacity 0
+       unless .pulse (isConceived) is present, so non-conceived characters are
+       untouched. The static scale/opacity on .pulse is the visible fallback when
+       animations are disabled (see the prefers-reduced-motion block above). */
     .pt-womb-ovary-halo {
         fill: none;
         stroke: transparent;
         stroke-width: 1.2;
         opacity: 0;
+        /* Same fill-box anchoring as the ovary, so the ring breathes in place. */
         transform-box: fill-box;
         transform-origin: center;
     }
@@ -3742,133 +3599,121 @@ var pulse_thread_tracker_default = {
     .pt-womb-ovary-halo.pulse {
         stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 88%, white 12%);
         transform: scale(1.45);
-        opacity: 0.36;
+        opacity: 0.32;
         animation: ovaryHalo 2.4s ease-out infinite;
     }
 
     @keyframes ovaryPulse {
         0%, 100% {
             transform: scale(1);
-            filter: drop-shadow(0 0 4px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 65%, transparent));
+            opacity: 1;
+            filter: drop-shadow(0 0 5px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 60%, transparent));
         }
         50% {
-            transform: scale(1.1);
-            filter: drop-shadow(0 0 9px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 98%, transparent));
+            transform: scale(1.14);
+            opacity: 1;
+            filter: drop-shadow(0 0 10px color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 95%, transparent));
         }
     }
 
     @keyframes ovaryHalo {
-        0% { transform: scale(0.92); opacity: 0.62; }
-        65%, 100% { transform: scale(2.05); opacity: 0; }
-    }
-
-    .pt-womb-seed-halo {
-        fill: rgba(255, 224, 130, 0.22);
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: seedBreath 2.6s ease-in-out infinite;
+        0% {
+            transform: scale(0.9);
+            opacity: 0.55;
+        }
+        60%, 100% {
+            /* r=5 at scale 2.15 stays inside the 100x160 viewBox for cx=14 and cx=86. */
+            transform: scale(2.15);
+            opacity: 0;
+        }
     }
 
     .pt-womb-seed {
-        stroke: rgba(255, 245, 210, 0.78);
-        stroke-width: 0.8;
-        filter: drop-shadow(0 0 5px rgba(255, 215, 110, 0.75));
-    }
-
-    @keyframes seedBreath {
-        0%, 100% { transform: scale(0.95); opacity: 0.55; }
-        50% { transform: scale(1.24); opacity: 0.92; }
+        fill: rgba(255,255,255,0.92);
     }
 
     .pt-womb-liquid {
+        fill: rgba(255,255,255,0.95);
         transition: y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .pt-meniscus-top {
-        fill: rgba(255, 255, 255, 0.78);
-        stroke: rgba(255, 255, 255, 0.92);
-        stroke-width: 0.6;
-    }
-
-    .pt-meniscus-glint {
-        fill: none;
-        stroke: rgba(255, 255, 255, 0.96);
-        stroke-width: 1.3;
+    .pt-womb-surface {
+        stroke: rgba(255,255,255,0.72);
+        stroke-width: 2;
         stroke-linecap: round;
+        opacity: 0.88;
     }
 
-    /* --- FEMALE: 3D Vaginal Canal, Cervical Torus & Penetration --- */
-    .pt-vag-wall {
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 58%, #f5c6da 42%);
-        stroke-width: 1.35;
+    /* --- FEMALE: Vaginal canal, cervical wall & penetration depth --- */
+    .pt-vag-outline {
+        fill: none;
+        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 65%, white 35%);
+        stroke-width: 4;
+        stroke-linecap: round;
         stroke-linejoin: round;
+        opacity: 0.95;
+        filter: none;
     }
 
     .pt-vag-inner {
-        stroke: rgba(10, 3, 9, 0.62);
-        stroke-width: 1.1;
+        fill: rgba(255,255,255,0.05);
+        stroke: rgba(255,255,255,0.08);
+        stroke-width: 1.5;
     }
 
-    .pt-rugae-shadow {
+    .pt-vag-rugae {
         fill: none;
-        stroke: rgba(14, 2, 12, 0.46);
-        stroke-width: 2.1;
-        stroke-linecap: round;
-    }
-
-    .pt-rugae-light {
-        fill: none;
-        stroke: rgba(255, 212, 232, 0.22);
-        stroke-width: 1.1;
+        stroke: rgba(255,255,255,0.08);
+        stroke-width: 1.5;
         stroke-linecap: round;
     }
 
     .pt-fornix {
         fill: none;
-        stroke: rgba(12, 2, 10, 0.55);
-        stroke-width: 2.2;
+        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 38%, transparent);
+        stroke-width: 1.6;
         stroke-linecap: round;
+        opacity: 0.75;
     }
 
-    .pt-fornix-rim {
+    .pt-introitus {
         fill: none;
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 45%, rgba(255, 224, 238, 0.35));
-        stroke-width: 1;
+        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 60%, rgba(255,255,255,0.2) 40%);
+        stroke-width: 3.2;
         stroke-linecap: round;
     }
 
-    .pt-labia-cushion {
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 52%, rgba(255, 200, 222, 0.45));
-        stroke-width: 1;
-    }
-
+    /* Split cervix: womb contents weeping down the canal + a falling drip */
     .pt-canal-leak {
+        fill: rgba(255,255,255,0.88);
         transition: y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     .pt-canal-drip {
+        fill: rgba(255,255,255,0.8);
         transform-box: fill-box;
         transform-origin: center;
         animation: canalDrip 2.2s ease-in infinite;
     }
 
     @keyframes canalDrip {
-        0% { transform: translateY(0) scale(0.85); opacity: 0; }
-        18% { opacity: 0.95; transform: translateY(2px) scale(1); }
-        78% { transform: translateY(14px) scale(0.96); opacity: 0.7; }
-        100% { transform: translateY(18px) scale(0.8); opacity: 0; }
+        0% { transform: translateY(0); opacity: 0; }
+        15% { opacity: 0.9; }
+        70% { transform: translateY(26px); opacity: 0.5; }
+        100% { transform: translateY(34px); opacity: 0; }
     }
 
     .pt-cervix-collar {
-        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 62%, #ffd4e5 38%);
-        stroke-width: 1.4;
-        transition: stroke 600ms ease-out, filter 600ms ease-out;
+        fill: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 20%, #241019 80%);
+        stroke: color-mix(in srgb, var(--cycle-accent, var(--cy-fol)) 55%, white 15%);
+        stroke-width: 2.2;
+        transition: fill 600ms ease-out, stroke 600ms ease-out;
     }
 
     .pt-cervix-os {
-        fill: #0f040b;
-        stroke: rgba(255, 255, 255, 0.28);
-        stroke-width: 1.3;
+        fill: #140810;
+        stroke: rgba(255,255,255,0.25);
+        stroke-width: 1.2;
         transition: r 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), stroke 600ms ease-out, filter 600ms ease-out;
     }
 
@@ -3878,15 +3723,15 @@ var pulse_thread_tracker_default = {
     .pt-cervix.os-open .pt-cervix-os { stroke: #ff8fb8; }
     .pt-cervix.os-dilated .pt-cervix-os {
         stroke: #ff6fa5;
-        filter: drop-shadow(0 0 4px rgba(255, 111, 165, 0.78));
+        filter: drop-shadow(0 0 3px rgba(255,111,165,0.7));
     }
     .pt-cervix.os-kissed .pt-cervix-os {
         stroke: #ffd700;
         animation: osKissed 2s ease-in-out infinite;
     }
     .pt-cervix.os-split .pt-cervix-collar {
-        stroke: #ff5263;
-        filter: drop-shadow(0 0 4px rgba(255, 71, 87, 0.55));
+        stroke: #ff4757;
+        fill: color-mix(in srgb, #ff4757 18%, #241019 82%);
     }
     .pt-cervix.os-split .pt-cervix-os {
         stroke: #ff4757;
@@ -3894,134 +3739,165 @@ var pulse_thread_tracker_default = {
     }
 
     @keyframes osKissed {
-        0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 215, 0, 0.65)); }
-        50% { filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.98)); }
+        0%, 100% { filter: drop-shadow(0 0 3px rgba(255,215,0,0.6)); }
+        50% { filter: drop-shadow(0 0 7px rgba(255,215,0,0.95)); }
     }
 
     @keyframes osSplitThrob {
-        0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 71, 87, 0.72)); }
-        50% { filter: drop-shadow(0 0 9px rgba(255, 71, 87, 1)); }
+        0%, 100% { filter: drop-shadow(0 0 4px rgba(255,71,87,0.7)); }
+        50% { filter: drop-shadow(0 0 9px rgba(255,71,87,1)); }
     }
 
     .pt-cervix-tear {
         fill: none;
-        stroke: #ff5263;
-        stroke-width: 1.5;
+        stroke: #ff4757;
+        stroke-width: 1.8;
         stroke-linecap: round;
         stroke-linejoin: round;
         opacity: 0.95;
-        filter: drop-shadow(0 0 3px rgba(255, 71, 87, 0.7));
+        filter: drop-shadow(0 0 3px rgba(255,71,87,0.6));
     }
 
-    /* Sculpted 3D Penetrating Phallus */
-    .pt-shaft-body {
-        stroke: rgba(45, 18, 12, 0.42);
-        stroke-width: 0.7;
+    /* Penetrating shaft \u2014 geometry driven by vag_depth_pct / anal_depth_pct;
+       fill comes from the per-character skin gradient inline. Layered build:
+       capsule body + coronal ridge band + dome glans. */
+    .pt-shaft {
+        stroke: rgba(0,0,0,0.22);
+        stroke-width: 0.8;
+        transition: y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .pt-shaft-vein {
-        fill: none;
-        stroke: rgba(155, 86, 72, 0.34);
-        stroke-width: 1.05;
-        stroke-linecap: round;
-    }
-
-    .pt-shaft-vein-gloss {
-        fill: none;
-        stroke: rgba(255, 232, 220, 0.28);
+    .pt-shaft-corona {
+        fill: #d69272;
+        stroke: rgba(0,0,0,0.18);
         stroke-width: 0.6;
-        stroke-linecap: round;
-    }
-
-    .pt-shaft-sulcus {
-        fill: none;
-        stroke: rgba(74, 24, 24, 0.56);
-        stroke-width: 2.1;
-        stroke-linecap: round;
+        transition: cy 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
     .pt-shaft-glans {
-        stroke: rgba(92, 34, 38, 0.45);
-        stroke-width: 0.75;
+        fill: #eeb39a;
+        stroke: rgba(0,0,0,0.25);
+        stroke-width: 0.7;
+        transition: cy 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .pt-shaft-meatus {
-        fill: none;
-        stroke: rgba(82, 22, 34, 0.65);
-        stroke-width: 1.05;
-        stroke-linecap: round;
-    }
-
-    /* Cervix state chip (panel) */
+    /* Cervix state chip (panel) reuses the os-* state classes */
     .pt-os-chip {
         display: inline-block;
-        padding: 2px 8px;
+        padding: 1px 8px;
         border-radius: 999px;
         font-size: calc(9.5px * var(--pt-scale));
-        font-weight: 750;
-        letter-spacing: 0.45px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
         text-transform: uppercase;
         border: 1px solid transparent;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
-    .pt-os-chip.os-sealed { color: #a8c6ff; border-color: rgba(112,161,255,0.42); background: rgba(112,161,255,0.14); }
-    .pt-os-chip.os-firm { color: #c3d2e8; border-color: rgba(150,170,200,0.38); background: rgba(150,170,200,0.12); }
-    .pt-os-chip.os-soft { color: #f4b8d2; border-color: rgba(240,167,200,0.42); background: rgba(240,167,200,0.14); }
-    .pt-os-chip.os-open { color: #ffa3c6; border-color: rgba(255,143,184,0.48); background: rgba(255,143,184,0.15); }
-    .pt-os-chip.os-dilated { color: #ff8fb4; border-color: rgba(255,111,165,0.58); background: rgba(255,111,165,0.18); }
-    .pt-os-chip.os-kissed { color: #ffe27a; border-color: rgba(255,215,0,0.58); background: rgba(255,215,0,0.16); }
-    .pt-os-chip.os-split { color: #ff8a94; border-color: rgba(255,71,87,0.68); background: rgba(255,71,87,0.20); animation: osSplitThrob 1.6s ease-in-out infinite; }
+    .pt-os-chip.os-sealed { color: #a8c6ff; border-color: rgba(112,161,255,0.4); background: rgba(112,161,255,0.14); }
+    .pt-os-chip.os-firm { color: #c3d2e8; border-color: rgba(150,170,200,0.35); background: rgba(150,170,200,0.12); }
+    .pt-os-chip.os-soft { color: #f4b8d2; border-color: rgba(240,167,200,0.4); background: rgba(240,167,200,0.13); }
+    .pt-os-chip.os-open { color: #ffa3c6; border-color: rgba(255,143,184,0.45); background: rgba(255,143,184,0.14); }
+    .pt-os-chip.os-dilated { color: #ff8fb4; border-color: rgba(255,111,165,0.55); background: rgba(255,111,165,0.16); }
+    .pt-os-chip.os-kissed { color: #ffe27a; border-color: rgba(255,215,0,0.55); background: rgba(255,215,0,0.14); }
+    .pt-os-chip.os-split { color: #ff8a94; border-color: rgba(255,71,87,0.65); background: rgba(255,71,87,0.18); animation: osSplitThrob 1.6s ease-in-out infinite; }
     .pt-os-chip.os-unknown { color: var(--pt-txt-dim); border-color: rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); }
 
     /* Depth meter: 0-130 scale, dashed marker = the cervix (100 point) */
-    .pt-depth-meter { position: relative; }
-    .pt-depth-fill { background: linear-gradient(90deg, #f2be9d, #ff6d9a) !important; }
+    .pt-depth-meter {
+        position: relative;
+    }
+
+    .pt-depth-fill {
+        background: linear-gradient(90deg, #f0c4a8, #ff7aa2);
+    }
+
     .pt-depth-marker {
         position: absolute;
         top: -2px;
         bottom: -2px;
         left: 76.9%;
         width: 0;
-        border-left: 1px dashed rgba(255, 255, 255, 0.72);
+        border-left: 1px dashed rgba(255,255,255,0.65);
         pointer-events: none;
     }
 
-    /* Recessed 3D Glass Meters */
-    .pt-womb-meter,
-    .pt-metric-bar,
-    .pt-anal-meter,
-    .pt-bladder-meter {
+    .pt-fertility-marker {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 8px;
         height: 8px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0 8px currentColor;
+        z-index: 4;
+        transform: translate(-50%, -50%) rotate(var(--marker-deg)) translateY(-54px);
+        transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .pt-fertility-marker.ovulation-glow {
+        animation: ovuPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes ovuPulse {
+        0%, 100% { box-shadow: 0 0 8px var(--cy-ovu); }
+        50% { box-shadow: 0 0 18px 4px var(--cy-ovu); }
+    }
+
+    .pt-fertility-label {
+        position: absolute;
+        inset: 15px;
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: calc(9.5px * var(--pt-scale));
+        font-weight: 700;
+        color: var(--pt-txt-dim);
+        z-index: 3;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        text-shadow: 0 1px 6px rgba(0,0,0,0.35);
+    }
+
+    .pt-fertility-label strong {
+        color: var(--pt-txt);
+        font-size: calc(18px * var(--pt-scale));
+        line-height: 1;
+        letter-spacing: -0.5px;
+    }
+
+    .pt-fertility-label span {
+        margin-top: 2px;
+        font-size: calc(8.5px * var(--pt-scale));
+    }
+
+    .pt-womb-meter,
+    .pt-metric-bar {
+        height: 7px;
         border-radius: 999px;
         overflow: hidden;
-        background: rgba(6, 5, 13, 0.62);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.58);
+        background: color-mix(in srgb, var(--pt-surface-strong) 92%, transparent);
+        border: 1px solid color-mix(in srgb, var(--pt-border) 75%, transparent);
     }
 
     .pt-womb-meter-fill,
-    .pt-metric-fill,
-    .pt-anal-meter-fill,
-    .pt-bladder-meter-fill {
+    .pt-metric-fill {
         height: 100%;
         width: 0%;
         border-radius: inherit;
-        position: relative;
         transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
     }
 
     .pt-womb-meter-fill { background: linear-gradient(90deg, #f6d365, #ff7aa2); }
-    .pt-metric-fill { background: linear-gradient(90deg, #fff6d0, #ffd464); }
-    .pt-fertility-fill { background: linear-gradient(90deg, #6ba4ff, #ffd700); }
-    .pt-anal-meter-fill { background: linear-gradient(90deg, #8b2be2, #ec4899); }
-    .pt-bladder-meter-fill { background: linear-gradient(90deg, #fff3c4, #f5a623); }
+    .pt-metric-fill { background: linear-gradient(90deg, #fff8d6, #ffd86b); }
+    .pt-fertility-fill { background: linear-gradient(90deg, #70a1ff, #ffd700); }
 
-    /* --- FEMALE: 3D Breasts, Torso, Ducts & Lactation Vessel --- */
+    /* --- FEMALE: Breast & Lactation Vessel --- */
     .pt-breast-vessel {
-        width: 156px;
-        height: 174px;
+        width: 140px;
+        height: 160px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -4032,83 +3908,48 @@ var pulse_thread_tracker_default = {
         height: 100%;
         display: block;
         overflow: visible;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.52));
-    }
-
-    .pt-torso-silhouette {
-        fill: rgba(255, 214, 228, 0.035);
-        stroke: rgba(255, 214, 228, 0.14);
-        stroke-width: 1.05;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-    }
-
-    .pt-torso-clavicle {
-        fill: none;
-        stroke: rgba(255, 232, 240, 0.20);
-        stroke-width: 1.15;
-        stroke-linecap: round;
-    }
-
-    .pt-torso-clavicle-shadow {
-        fill: none;
-        stroke: rgba(12, 4, 14, 0.36);
-        stroke-width: 2;
-        stroke-linecap: round;
+        filter: none;
     }
 
     .pt-breast-outline {
         fill: none;
-        stroke: color-mix(in srgb, #ff84ac 68%, white 32%);
-        stroke-width: 2.1;
+        stroke: color-mix(in srgb, #ff7aa2 65%, white 30%);
+        stroke-width: 2.6;
         stroke-linecap: round;
         stroke-linejoin: round;
-        opacity: 0.94;
+        opacity: 0.95;
         transition: stroke 600ms ease-out, filter 600ms ease-out;
     }
 
     .pt-breast-outline.lactating {
-        stroke: color-mix(in srgb, #ffd86b 45%, #ff9ab8 55%);
-        filter: drop-shadow(0 0 5px rgba(255, 216, 107, 0.62));
+        stroke: color-mix(in srgb, #ffd86b 35%, color-mix(in srgb, #ff7aa2 65%, white 30%) 65%);
+        filter: drop-shadow(0 0 5px color-mix(in srgb, #ffd86b 55%, transparent));
     }
 
-    .pt-breast-duct {
-        fill: none;
-        stroke: rgba(255, 214, 230, 0.20);
-        stroke-width: 1.1;
-        stroke-linecap: round;
-        transition: stroke 500ms ease-out, opacity 500ms ease-out;
-    }
-
-    .pt-breast-duct.active {
-        stroke: rgba(255, 246, 206, 0.44);
+    .pt-breast-inner {
+        fill: rgba(255, 255, 255, 0.05);
+        stroke: rgba(255, 255, 255, 0.06);
+        stroke-width: 1;
     }
 
     .pt-breast-cleavage {
         fill: none;
-        stroke: rgba(20, 4, 14, 0.58);
-        stroke-width: 2.2;
+        stroke: rgba(0, 0, 0, 0.32);
+        stroke-width: 1.4;
         stroke-linecap: round;
-        opacity: 0.65;
+        opacity: 0.5;
     }
 
     .pt-breast-fold {
         fill: none;
-        stroke: rgba(10, 2, 10, 0.56);
-        stroke-width: 2.6;
+        stroke: rgba(0, 0, 0, 0.22);
+        stroke-width: 0.9;
         stroke-linecap: round;
-        opacity: 0.72;
-    }
-
-    .pt-breast-specular {
-        fill: none;
-        stroke: rgba(255, 250, 252, 0.34);
-        stroke-width: 3.4;
-        stroke-linecap: round;
-        pointer-events: none;
+        opacity: 0.55;
     }
 
     .pt-breast-gloss {
+        fill: rgba(255, 255, 255, 0.10);
         pointer-events: none;
     }
 
@@ -4116,63 +3957,69 @@ var pulse_thread_tracker_default = {
         display: inline-flex;
         align-items: center;
         margin-left: 6px;
-        padding: 1px 7px;
+        padding: 1px 6px;
         border-radius: 999px;
-        background: color-mix(in srgb, #ff7aa2 20%, var(--pt-bg-deep) 80%);
-        border: 1px solid color-mix(in srgb, #ff7aa2 42%, var(--pt-border) 58%);
-        color: color-mix(in srgb, #ffbdd0 84%, white 16%);
+        background: color-mix(in srgb, #ff7aa2 18%, var(--pt-bg-deep) 82%);
+        border: 1px solid color-mix(in srgb, #ff7aa2 35%, var(--pt-border) 65%);
+        color: color-mix(in srgb, #ffb1c7 80%, white 20%);
         font-size: calc(9px * var(--pt-scale));
         font-weight: 800;
         letter-spacing: 0.6px;
-        line-height: 1.45;
+        line-height: 1.4;
         text-transform: none;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.16);
     }
 
     .pt-areola {
-        opacity: 0.92;
-        transition: opacity 400ms ease-out;
+        fill: color-mix(in srgb, #b85c7c 28%, rgba(255, 255, 255, 0.06));
+        stroke: color-mix(in srgb, #b85c7c 42%, rgba(255, 255, 255, 0.12));
+        stroke-width: 0.6;
+        opacity: 0.85;
+        transition: fill 400ms ease-out;
+    }
+
+    .pt-areola.engorged {
+        fill: color-mix(in srgb, #b8456b 42%, rgba(255, 255, 255, 0.08));
+        stroke: color-mix(in srgb, #b8456b 55%, rgba(255, 255, 255, 0.16));
     }
 
     .pt-nipple {
-        stroke: rgba(96, 18, 44, 0.42);
-        stroke-width: 0.55;
+        fill: color-mix(in srgb, #ff5c8a 78%, rgba(255, 255, 255, 0.14));
+        stroke: color-mix(in srgb, #ff3c70 80%, rgba(255, 255, 255, 0.2));
+        stroke-width: 0.6;
         transform-box: fill-box;
         transform-origin: center;
-        transition: filter 400ms ease-out;
+        transition: fill 400ms ease-out, filter 400ms ease-out;
     }
 
     .pt-nipple.engorged {
-        filter: drop-shadow(0 0 4px rgba(255, 56, 112, 0.85));
+        fill: color-mix(in srgb, #ff3870 90%, white 10%);
+        stroke: color-mix(in srgb, #ff3870 95%, rgba(255, 255, 255, 0.25));
+        filter: drop-shadow(0 0 3.5px color-mix(in srgb, #ff3870 70%, transparent));
         animation: nippleEngorged 2.4s ease-in-out infinite;
     }
 
     @keyframes nippleEngorged {
         0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.18); }
+        50% { transform: scale(1.22); }
     }
 
     .pt-milk-liquid {
+        fill: rgba(255, 248, 214, 0.95);
         transition: y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .pt-milk-drip {
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: milkDrip 2.4s ease-in infinite;
+    .pt-milk-surface {
+        fill: none;
+        stroke: rgba(255, 248, 214, 0.78);
+        stroke-width: 2;
+        stroke-linecap: round;
+        opacity: 0.88;
     }
 
-    @keyframes milkDrip {
-        0% { transform: translateY(0) scale(0.75); opacity: 0; }
-        20% { transform: translateY(1px) scale(1); opacity: 0.95; }
-        82% { transform: translateY(10px) scale(0.95); opacity: 0.65; }
-        100% { transform: translateY(13px) scale(0.7); opacity: 0; }
-    }
-
-    /* --- MALE: 3D Anal & Prostate Vessel --- */
+    /* --- MALE: Anal & Prostate Vessel --- */
     .pt-anal-vessel {
-        width: 156px;
-        height: 190px;
+        width: 140px;
+        height: 180px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -4183,64 +4030,87 @@ var pulse_thread_tracker_default = {
         height: 100%;
         display: block;
         overflow: visible;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+        filter: none;
     }
 
-    .pt-anal-wall {
-        stroke: color-mix(in srgb, #e879f9 64%, #ffe6ff 36%);
-        stroke-width: 1.4;
+    .pt-anal-outline {
+        fill: none;
+        stroke: color-mix(in srgb, #d946ef 70%, white 30%);
+        stroke-width: 4;
+        stroke-linecap: round;
         stroke-linejoin: round;
+        opacity: 0.95;
+        filter: none;
     }
 
     .pt-anal-inner {
-        stroke: rgba(14, 2, 22, 0.68);
-        stroke-width: 1.2;
+        fill: rgba(255,255,255,0.05);
+        stroke: rgba(255,255,255,0.08);
+        stroke-width: 1.5;
     }
 
-    .pt-anal-sphincter-cushion {
-        stroke: color-mix(in srgb, #e879f9 55%, rgba(255, 224, 255, 0.35));
-        stroke-width: 1.1;
+    .pt-anal-rugae {
+        fill: none;
+        stroke: rgba(255,255,255,0.08);
+        stroke-width: 1.5;
+        stroke-linecap: round;
+    }
+
+    .pt-anal-sphincter {
+        fill: none;
+        stroke: color-mix(in srgb, #d946ef 60%, rgba(255,255,255,0.2) 40%);
+        stroke-width: 3.5;
+        stroke-linecap: round;
     }
 
     .pt-prostate {
-        stroke: color-mix(in srgb, #f472b6 76%, #ffe4f2 24%);
-        stroke-width: 1.25;
-        transform-box: fill-box;
-        transform-origin: center;
+        fill: color-mix(in srgb, #f472b6 45%, rgba(255,255,255,0.1));
+        stroke: color-mix(in srgb, #f472b6 70%, rgba(255,255,255,0.2));
+        stroke-width: 2;
+        transform-origin: 36px 65px;
     }
 
     .pt-prostate.glow {
-        filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.85));
         animation: prostatePulse 1.5s ease-in-out infinite;
     }
 
-    .pt-prostate-wave {
-        fill: none;
-        stroke: rgba(244, 114, 182, 0.65);
-        stroke-width: 1.3;
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: prostateWave 1.8s ease-out infinite;
-    }
-
     @keyframes prostatePulse {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.09); }
-    }
-
-    @keyframes prostateWave {
-        0% { transform: scale(0.85); opacity: 0.78; }
-        100% { transform: scale(1.75); opacity: 0; }
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.1); opacity: 0.82; }
     }
 
     .pt-anal-liquid {
+        fill: rgba(255,255,255,0.95);
         transition: y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    /* --- ALL: 3D Bladder, Kidneys, Ureters & Sphincter Vessel --- */
+    .pt-anal-surface {
+        stroke: rgba(255,255,255,0.72);
+        stroke-width: 2;
+        stroke-linecap: round;
+        opacity: 0.88;
+    }
+
+    .pt-anal-meter {
+        height: 7px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--pt-surface-strong) 92%, transparent);
+        border: 1px solid color-mix(in srgb, var(--pt-border) 75%, transparent);
+    }
+
+    .pt-anal-meter-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: inherit;
+        transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+        background: linear-gradient(90deg, #9333ea, #d946ef);
+    }
+
+    /* --- ALL: Bladder & Urination Vessel --- */
     .pt-bladder-vessel {
-        width: 156px;
-        height: 204px;
+        width: 140px;
+        height: 180px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -4251,119 +4121,133 @@ var pulse_thread_tracker_default = {
         height: 100%;
         display: block;
         overflow: visible;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+        filter: none;
     }
 
     .pt-bladder-kidney {
-        stroke: color-mix(in srgb, #ffd86b 58%, #fff1c9 42%);
-        stroke-width: 1.25;
+        fill: color-mix(in srgb, #ffd86b 12%, rgba(255, 255, 255, 0.05));
+        stroke: color-mix(in srgb, #ffd86b 50%, rgba(255, 255, 255, 0.3));
+        stroke-width: 2.4;
+        stroke-linecap: round;
         stroke-linejoin: round;
     }
 
-    .pt-bladder-ureter-wall {
+    .pt-bladder-ureter {
         fill: none;
-        stroke: rgba(112, 82, 24, 0.78);
-        stroke-width: 4.2;
+        stroke: color-mix(in srgb, #ffd86b 40%, rgba(255, 255, 255, 0.25));
+        stroke-width: 2;
         stroke-linecap: round;
+        opacity: 0.85;
     }
 
-    .pt-bladder-ureter-core {
+    .pt-bladder-urachus {
         fill: none;
-        stroke: rgba(255, 218, 120, 0.56);
-        stroke-width: 1.9;
-        stroke-linecap: round;
-    }
-
-    .pt-bladder-ureter-gloss {
-        fill: none;
-        stroke: rgba(255, 250, 224, 0.45);
-        stroke-width: 0.7;
-        stroke-linecap: round;
-    }
-
-    .pt-bladder-wall {
-        stroke: color-mix(in srgb, #ffd86b 68%, #fff5d4 32%);
+        stroke: rgba(255, 255, 255, 0.22);
         stroke-width: 1.5;
-        stroke-linejoin: round;
-        transform-box: fill-box;
-        transform-origin: center;
+        stroke-linecap: round;
     }
 
-    .pt-bladder-wall.straining {
-        filter: drop-shadow(0 0 6px rgba(255, 198, 66, 0.55));
-        animation: bladderStrain 1.15s ease-in-out infinite;
-    }
-
-    .pt-bladder-strain-ring {
+    .pt-bladder-outline {
         fill: none;
-        stroke: rgba(255, 206, 78, 0.55);
-        stroke-width: 1.2;
+        stroke: color-mix(in srgb, #ffd86b 70%, white 30%);
+        stroke-width: 4;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        opacity: 0.95;
         transform-box: fill-box;
         transform-origin: center;
-        animation: bladderStrainRing 1.4s ease-out infinite;
+    }
+
+    .pt-bladder-outline.straining {
+        animation: bladderStrain 1.2s ease-in-out infinite;
     }
 
     @keyframes bladderStrain {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.032); }
-    }
-
-    @keyframes bladderStrainRing {
-        0% { transform: scale(0.98); opacity: 0.65; }
-        100% { transform: scale(1.16); opacity: 0; }
+        0%, 100% { transform: scale(1); opacity: 0.95; }
+        50% { transform: scale(1.04); opacity: 0.72; }
     }
 
     .pt-bladder-inner {
-        stroke: rgba(20, 14, 4, 0.68);
-        stroke-width: 1.2;
+        fill: rgba(255, 255, 255, 0.05);
+        stroke: rgba(255, 255, 255, 0.08);
+        stroke-width: 1.5;
+    }
+
+    .pt-bladder-rugae {
+        fill: none;
+        stroke: rgba(255, 255, 255, 0.08);
+        stroke-width: 1.5;
+        stroke-linecap: round;
     }
 
     .pt-bladder-liquid {
+        fill: rgba(255, 210, 84, 0.92);
         transition: y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
+    .pt-bladder-surface {
+        stroke: rgba(255, 240, 180, 0.75);
+        stroke-width: 2;
+        stroke-linecap: round;
+        opacity: 0.88;
+    }
+
+    .pt-bladder-urethra {
+        fill: none;
+        stroke: color-mix(in srgb, #ffd86b 60%, rgba(255, 255, 255, 0.2) 40%);
+        stroke-width: 3;
+        stroke-linecap: round;
+    }
+
     .pt-bladder-sphincter {
-        stroke: color-mix(in srgb, #ffd86b 62%, #fff0bd 38%);
-        stroke-width: 1.25;
-        transform-box: fill-box;
-        transform-origin: center;
+        fill: none;
+        stroke: color-mix(in srgb, #ffd86b 55%, rgba(255, 255, 255, 0.25) 45%);
+        stroke-width: 3;
     }
 
     .pt-bladder-sphincter.straining {
-        filter: drop-shadow(0 0 4px rgba(255, 184, 52, 0.8));
-        animation: sphincterHold 0.85s ease-in-out infinite;
+        animation: sphincterHold 0.9s ease-in-out infinite;
     }
 
     @keyframes sphincterHold {
-        0%, 100% { transform: scaleX(1); }
-        50% { transform: scaleX(0.88); }
+        0%, 100% { stroke-opacity: 1; }
+        50% { stroke-opacity: 0.4; }
     }
 
     .pt-bladder-drip {
+        fill: rgba(255, 210, 84, 0.9);
         transform-box: fill-box;
         transform-origin: center;
         animation: bladderDrip 1.6s ease-in infinite;
     }
 
     @keyframes bladderDrip {
-        0% { transform: translateY(0) scale(0.8); opacity: 0; }
-        18% { transform: translateY(1px) scale(1); opacity: 0.95; }
-        100% { transform: translateY(11px) scale(0.85); opacity: 0; }
+        0% { transform: translateY(0); opacity: 0; }
+        15% { opacity: 0.9; }
+        100% { transform: translateY(10px); opacity: 0; }
     }
 
-    /* --- MALE: 3D Erect Phallus, Scrotum, Testes & Vas Deferens --- */
-    .pt-male-visuals {
-        width: 156px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
+    .pt-bladder-meter {
+        height: 7px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: color-mix(in srgb, var(--pt-surface-strong) 92%, transparent);
+        border: 1px solid color-mix(in srgb, var(--pt-border) 75%, transparent);
     }
 
+    .pt-bladder-meter-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: inherit;
+        transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+        background: linear-gradient(90deg, #fff3c4, #f5a623);
+    }
+
+    /* --- MALE: Semen / Refractory Penis --- */
     .pt-penis-container {
         position: relative;
-        width: 144px;
-        height: 184px;
+        width: 120px;
+        height: 150px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -4374,134 +4258,175 @@ var pulse_thread_tracker_default = {
         height: 100%;
         display: block;
         overflow: visible;
-        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.56));
+        filter: none;
     }
 
-    .pt-scrotum-sac {
-        stroke: rgba(235, 220, 240, 0.34);
-        stroke-width: 1.35;
+    .pt-penis-shaft {
+        fill: none;
+        stroke: rgba(255,255,255,0.85);
+        stroke-width: 5.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        filter: none;
+    }
+
+    .pt-penis-glans {
+        fill: rgba(255,255,255,0.08);
+        stroke: rgba(255,255,255,0.85);
+        stroke-width: 4.5;
+        stroke-linecap: round;
         stroke-linejoin: round;
     }
 
-    .pt-testicle-wall {
-        stroke: rgba(255, 255, 255, 0.44);
-        stroke-width: 1.25;
-    }
-
-    .pt-epididymis {
-        fill: none;
-        stroke: rgba(226, 200, 224, 0.45);
-        stroke-width: 2.6;
+    .pt-testicle {
+        fill: rgba(255,255,255,0.06);
+        stroke: rgba(255,255,255,0.75);
+        stroke-width: 3.5;
         stroke-linecap: round;
-    }
-
-    .pt-vas-deferens {
-        fill: none;
-        stroke: rgba(235, 225, 255, 0.32);
-        stroke-width: 1.3;
-        stroke-linecap: round;
-    }
-
-    .pt-penis-shaft-body {
-        stroke: rgba(255, 240, 245, 0.36);
-        stroke-width: 1.2;
-        stroke-linejoin: round;
-    }
-
-    .pt-penis-glans-body {
-        stroke: rgba(255, 226, 238, 0.45);
-        stroke-width: 1.25;
-        stroke-linejoin: round;
-    }
-
-    .pt-penis-urethra {
-        fill: none;
-        stroke: rgba(255, 255, 255, 0.22);
-        stroke-width: 1.6;
-        stroke-linecap: round;
-        stroke-dasharray: 2 3;
-    }
-
-    .pt-penis-precum {
-        fill: rgba(255, 255, 255, 0.88);
-        filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: precumShimmer 2.8s ease-in-out infinite;
-    }
-
-    @keyframes precumShimmer {
-        0%, 100% { transform: scale(0.92); opacity: 0.72; }
-        50% { transform: scale(1.18); opacity: 1; }
     }
 
     .pt-semen-fill {
+        fill: rgba(255,255,255,0.95);
         transition: y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .pt-male-visuals.pt-futa-accent .pt-scrotum-sac,
-    .pt-male-visuals.pt-futa-accent .pt-testicle-wall,
-    .pt-male-visuals.pt-futa-accent .pt-penis-shaft-body,
-    .pt-male-visuals.pt-futa-accent .pt-penis-glans-body {
-        stroke: rgba(255, 146, 184, 0.56);
+    .pt-semen-surface {
+        stroke: rgba(255,255,255,0.72);
+        stroke-width: 2;
+        stroke-linecap: round;
+        opacity: 0.88;
     }
 
-    .pt-male-visuals.pt-futa-accent .pt-vas-deferens,
-    .pt-male-visuals.pt-futa-accent .pt-epididymis {
-        stroke: rgba(255, 166, 200, 0.46);
+    .pt-semen-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+        color: rgba(255,255,255,0.82);
+        font-size: calc(10px * var(--pt-scale));
+        font-weight: 900;
+        text-shadow: 0 1px 6px rgba(0,0,0,0.55);
+        pointer-events: none;
+    }
+
+    .pt-male-visuals {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+    }
+
+    .pt-male-visuals.pt-futa-accent .pt-penis-shaft,
+    .pt-male-visuals.pt-futa-accent .pt-penis-glans,
+    .pt-male-visuals.pt-futa-accent .pt-testicle {
+        stroke: rgba(255,122,162,0.85);
+    }
+
+    .pt-male-visuals.pt-futa-accent .pt-semen-fill {
+        fill: rgba(255,244,250,0.95);
     }
 
     .pt-male-visuals.pt-futa-accent .pt-cooldown-fill {
         background: linear-gradient(90deg, #ff7aa2, #ffd86b);
-        box-shadow: 0 0 8px rgba(255, 122, 162, 0.36);
-    }
-
-    .pt-male-footer {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        padding: 0 6px;
-    }
-
-    .pt-semen-chip {
-        font-size: calc(9.5px * var(--pt-scale));
-        font-weight: 800;
-        color: #fff;
-        letter-spacing: 0.3px;
-        padding: 1px 6px;
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.08);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        line-height: 1.4;
+        box-shadow: 0 0 8px rgba(255,122,162,0.28);
     }
 
     .pt-cooldown-track {
-        flex: 1;
-        max-width: 78px;
-        height: 5px;
+        width: 72px;
+        height: 4px;
         border-radius: 999px;
         overflow: hidden;
-        background: rgba(6, 5, 13, 0.65);
-        border: 1px solid rgba(255, 255, 255, 0.09);
-        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+        background: color-mix(in srgb, var(--pt-surface-strong) 92%, transparent);
+        border: 1px solid color-mix(in srgb, var(--pt-border) 75%, transparent);
     }
 
     .pt-cooldown-fill {
         height: 100%;
         border-radius: inherit;
-        background: linear-gradient(90deg, var(--pt-des), #ffa3b5);
-        box-shadow: 0 0 8px rgba(255, 92, 138, 0.35);
+        background: linear-gradient(90deg, var(--pt-des), #ff99aa);
+        box-shadow: 0 0 8px rgba(255,92,138,0.25);
         transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
+
+    /* --- MALE: Refractory Gauge --- */
+    .pt-refractory-gauge {
+        width: 64px;
+        height: 64px;
+        position: relative;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .pt-refractory-arc {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        position: relative;
+        background: conic-gradient(
+            from 180deg,
+            var(--pt-des) 0deg var(--ref-angle),
+            rgba(255,255,255,0.06) var(--ref-angle) 180deg
+        );
+        transform: rotate(-90deg);
+        padding: 4px;
+        box-shadow: 0 0 15px rgba(0,0,0,0.4);
+    }
+
+    .pt-refractory-arc::before {
+        content: '';
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        background: var(--pt-bg-deep);
+    }
+
+    .pt-refractory-center {
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+    }
+
+    .pt-refractory-center .ref-icon { font-size: calc(16px * var(--pt-scale)); line-height: 1; }
+    .pt-refractory-center .ref-time {
+        font-size: calc(8px * var(--pt-scale));
+        font-weight: 800;
+        color: var(--pt-txt-dim);
+        margin-top: 2px;
+    }
+
+    .pt-refractory-label {
+        position: absolute;
+        top: -4px;
+        right: -2px;
+        background: color-mix(in srgb, var(--pt-bg-deep) 90%, transparent);
+        border: 1px solid var(--pt-border);
+        border-radius: var(--pt-radius-xs);
+        padding: 1px 4px;
+        font-size: calc(8px * var(--pt-scale));
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--pt-des);
+    }
+
+    .ref-ready { color: var(--pt-accent) !important; }
+    .ref-cool { color: var(--pt-des) !important; }
 
     /* Bio Text */
     .pt-bio-panel {
         flex: 1;
         display: flex;
         flex-direction: column;
-        gap: 8px;
+        gap: 7px;
         min-width: 0;
     }
 
@@ -4510,22 +4435,27 @@ var pulse_thread_tracker_default = {
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding-bottom: 4px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .pt-bio-title-row h4 {
         margin: 0;
         font-size: calc(11px * var(--pt-scale));
-        font-weight: 800;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 1px;
+        letter-spacing: 0.85px;
         color: var(--pt-txt);
+    }
+
+    .pt-bio-note {
+        margin: 0;
+        font-size: calc(11px * var(--pt-scale));
+        color: var(--pt-txt-dim);
+        line-height: 1.45;
     }
 
     .pt-bio-grid {
         display: grid;
-        gap: 6px;
+        gap: 5px;
     }
 
     .pt-bio-row {
@@ -4540,42 +4470,44 @@ var pulse_thread_tracker_default = {
         color: var(--pt-txt-dim);
         font-size: calc(9px * var(--pt-scale));
         font-weight: 800;
-        letter-spacing: 0.75px;
+        letter-spacing: 0.7px;
         text-transform: uppercase;
     }
 
     .pt-bio-value {
         color: var(--pt-txt);
-        font-size: calc(11.5px * var(--pt-scale));
+        font-size: calc(11px * var(--pt-scale));
         font-weight: 650;
         min-width: 0;
     }
+
+    .pt-bio-value-muted { color: var(--pt-txt-dim); }
 
     .pt-risk-badge {
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        padding: 3px 9px;
+        padding: 2px 8px;
         border-radius: 999px;
         font-size: calc(9px * var(--pt-scale));
         font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.65px;
+        letter-spacing: 0.6px;
         align-self: flex-start;
         line-height: 1;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
-    .risk-low { background: rgba(112, 161, 255, 0.14); color: #9ac3ff; border: 1px solid rgba(112, 161, 255, 0.28); }
-    .risk-med { background: rgba(165, 94, 234, 0.16); color: #d4afff; border: 1px solid rgba(165, 94, 234, 0.30); }
-    .risk-high { background: rgba(255, 215, 0, 0.16); color: #ffe566; border: 1px solid rgba(255, 215, 0, 0.36); }
-    .risk-preg { background: rgba(246, 211, 101, 0.16); color: #fce186; border: 1px solid rgba(246, 211, 101, 0.32); }
-    .risk-unknown { background: rgba(136, 153, 170, 0.12); color: #aab6c4; border: 1px solid rgba(136, 153, 170, 0.22); }
+    .risk-low { background: rgba(112, 161, 255, 0.14); color: #9ac3ff; border: 1px solid rgba(112, 161, 255, 0.25); box-shadow: 0 0 10px rgba(112, 161, 255, 0.08); }
+    .risk-med { background: rgba(165, 94, 234, 0.14); color: #cda5f7; border: 1px solid rgba(165, 94, 234, 0.25); box-shadow: 0 0 10px rgba(165, 94, 234, 0.08); }
+    .risk-high { background: rgba(255, 215, 0, 0.14); color: #ffe259; border: 1px solid rgba(255, 215, 0, 0.30); box-shadow: 0 0 0 1px rgba(255, 215, 0, 0.05); }
+    .risk-preg { background: rgba(246, 211, 101, 0.14); color: #fadd7e; border: 1px solid rgba(246, 211, 101, 0.25); box-shadow: 0 0 10px rgba(246, 211, 101, 0.08); }
+    .risk-unknown { background: rgba(136, 153, 170, 0.12); color: #aab6c4; border: 1px solid rgba(136, 153, 170, 0.20); }
 
-    @media (max-width: 440px) {
+    @media (max-width: 420px) {
         .pulse-tabbed-root { border-radius: calc(var(--pt-radius) - 6px); }
         .pt-bio-zone { grid-template-columns: 1fr; }
-        .pt-stage { justify-self: center; }
+        .pt-fertility-ring, .pt-penis-container, .pt-womb-vessel, .pt-anal-vessel, .pt-bladder-vessel, .pt-male-visuals, .pt-breast-vessel { justify-self: center; }
+        .pt-bio-zone.pt-bio-compact { grid-template-columns: auto 1fr; }
     }
 
     /* =========================================
@@ -4586,31 +4518,25 @@ var pulse_thread_tracker_default = {
         flex-direction: column;
         gap: 10px;
         margin-bottom: 14px;
-        padding: 12px 14px;
-        border-radius: var(--pt-radius-sm);
-        background: color-mix(in srgb, var(--pt-surface) 88%, transparent);
-        border: 1px solid var(--pt-border);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
 
     .pt-stat-row {
         display: grid;
-        grid-template-columns: 30px 1fr 38px;
+        grid-template-columns: 28px 1fr 36px;
         align-items: center;
         gap: 10px;
         position: relative;
     }
 
     .pt-stat-icon {
-        width: 30px;
-        height: 30px;
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
-        background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.12), rgba(8, 6, 18, 0.65));
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16), 0 3px 8px rgba(0, 0, 0, 0.32);
+        background: color-mix(in srgb, var(--pt-surface-strong) 92%, transparent);
+        border: 1px solid color-mix(in srgb, var(--pt-border) 82%, transparent);
         position: relative;
     }
 
@@ -4620,8 +4546,8 @@ var pulse_thread_tracker_default = {
         position: absolute;
         top: -3px;
         left: -3px;
-        width: 36px;
-        height: 36px;
+        width: 34px;
+        height: 34px;
         border-radius: 50%;
         border: 2px solid transparent;
         opacity: 0;
@@ -4630,7 +4556,7 @@ var pulse_thread_tracker_default = {
     }
 
     @keyframes ptOrbitSpin {
-        0% { transform: rotate(0deg) scale(1); opacity: 0.85; }
+        0% { transform: rotate(0deg) scale(1); opacity: 0.8; }
         60% { transform: rotate(220deg) scale(1.1); opacity: 0.6; }
         100% { transform: rotate(360deg) scale(1); opacity: 0; }
     }
@@ -4639,21 +4565,18 @@ var pulse_thread_tracker_default = {
     .orbit-neg { border-color: #e74c3c; }
 
     .pt-track-bg {
-        height: 7px;
-        background: rgba(6, 5, 13, 0.62);
-        border: 1px solid rgba(255, 255, 255, 0.07);
-        border-radius: 999px;
+        height: 5px;
+        background: color-mix(in srgb, var(--pt-surface-strong) 92%, transparent);
+        border-radius: 10px;
         position: relative;
         overflow: hidden;
-        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
     }
 
     .pt-track-fill {
         height: 100%;
-        border-radius: 999px;
+        border-radius: 10px;
         transition: width 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
         position: relative;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
     }
 
     .pt-track-fill::after {
@@ -4661,18 +4584,19 @@ var pulse_thread_tracker_default = {
         position: absolute;
         top: 0;
         right: 0;
-        width: 14px;
+        width: 12px;
         height: 100%;
-        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42));
-        opacity: 0.85;
-        border-radius: 999px;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28));
+        opacity: 0.72;
+        border-radius: 10px;
     }
 
     .fill-aff { background: linear-gradient(90deg, var(--pt-aff), #ffb7d5); }
     .fill-des { background: linear-gradient(90deg, var(--pt-des), #ff99aa); }
     .fill-tru { background: linear-gradient(90deg, var(--pt-tru), #7efcf6); }
-    .fill-con { background: linear-gradient(90deg, var(--pt-con), #b4c4d4); }
+    .fill-con { background: linear-gradient(90deg, var(--pt-con), #aabbcc); }
 
+    /* Negative values: mirrored deficit fill anchored to the right edge, growing leftward */
     .pt-track-fill.fill-neg {
         margin-left: auto;
         background: linear-gradient(90deg, #ff9d8f, #e74c3c);
@@ -4681,15 +4605,14 @@ var pulse_thread_tracker_default = {
     .pt-track-fill.fill-neg::after {
         right: auto;
         left: 0;
-        background: linear-gradient(90deg, rgba(255,255,255,0.4), transparent);
+        background: linear-gradient(90deg, rgba(255,255,255,0.28), transparent);
     }
 
     .pt-stat-val {
-        font-size: calc(11.5px * var(--pt-scale));
-        font-weight: 750;
+        font-size: calc(11px * var(--pt-scale));
+        font-weight: 700;
         text-align: right;
         position: relative;
-        font-variant-numeric: tabular-nums;
     }
 
     .pt-change-bubble {
@@ -4713,36 +4636,35 @@ var pulse_thread_tracker_default = {
         100% { transform: translateY(-14px); opacity: 0; }
     }
 
-    .ch-pos { background: rgba(46, 204, 113, 0.92); color: #fff; }
-    .ch-neg { background: rgba(231, 76, 60, 0.92); color: #fff; }
+    .ch-pos { background: rgba(46, 204, 113, 0.9); color: #fff; }
+    .ch-neg { background: rgba(231, 76, 60, 0.9); color: #fff; }
 
     /* =========================================
        STATUS PILLS
        ========================================= */
     .pt-pill-row {
         display: flex;
-        gap: 7px;
+        gap: 6px;
         flex-wrap: wrap;
     }
 
     .pt-pill {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 5px 10px;
-        border-radius: 999px;
+        gap: 4px;
+        padding: 5px 8px;
+        border-radius: var(--pt-radius-xs);
         font-size: calc(10px * var(--pt-scale));
-        font-weight: 750;
+        font-weight: 700;
         text-transform: uppercase;
-        letter-spacing: 0.55px;
+        letter-spacing: 0.5px;
         border: 1px solid var(--pt-border);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
     }
 
-    .pill-preg { background: rgba(246, 211, 101, 0.14); color: var(--cy-preg); border-color: rgba(246, 211, 101, 0.3); }
-    .pill-ovu { background: rgba(255, 215, 0, 0.14); color: var(--cy-ovu); border-color: rgba(255, 215, 0, 0.3); }
-    .pill-men { background: rgba(255, 71, 87, 0.14); color: var(--cy-men); border-color: rgba(255, 71, 87, 0.3); }
-    .pill-rut { background: rgba(217, 70, 239, 0.14); color: var(--cy-rut); border-color: rgba(217, 70, 239, 0.32); }
+    .pill-preg { background: rgba(246, 211, 101, 0.12); color: var(--cy-preg); }
+    .pill-ovu { background: rgba(0, 210, 255, 0.12); color: var(--cy-ovu); }
+    .pill-men { background: rgba(255, 94, 98, 0.12); color: var(--cy-men); }
+    .pill-rut { background: rgba(155, 89, 182, 0.12); color: var(--cy-rut); }
     .pill-react-app { background: var(--bg-approved); color: var(--st-app); }
     .pill-react-neu { background: var(--bg-neutral); color: var(--st-neu); }
     .pill-react-dis { background: var(--bg-disapproved); color: var(--st-dis); }
@@ -4751,12 +4673,14 @@ var pulse_thread_tracker_default = {
     .pulse-tabbed-root svg { display: block; }
     .icon-12 { width: 12px; height: 12px; }
 
+    .risk-low-text { color: var(--cy-fol); }
+    .risk-high-text { color: var(--cy-ovu); }
+    .risk-med-text { color: var(--cy-lut); }
+
     /* =========================================
        ROOT COLLAPSE BAR
        ========================================= */
-    .pt-root-toggle,
-    .pt-motion-toggle,
-    .pt-xray-toggle {
+    .pt-root-toggle {
         position: absolute;
         opacity: 0;
         pointer-events: none;
@@ -4768,98 +4692,27 @@ var pulse_thread_tracker_default = {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        padding: 10px 16px;
+        padding: 12px 18px;
+        cursor: pointer;
         user-select: none;
         position: relative;
         border-bottom: 1px solid transparent;
         transition: border-color var(--pt-transition-fast), background var(--pt-transition-fast);
     }
 
-    .pt-root-hit {
-        flex: 1;
-        display: flex;
-        align-items: center;
-        min-width: 0;
-        cursor: pointer;
-        padding: 2px 0;
-    }
-
-    .pt-root-controls {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        z-index: 2;
-        flex-shrink: 0;
-    }
-
-    .pt-mode-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 3px 9px;
-        border-radius: 999px;
-        font-size: calc(9.5px * var(--pt-scale));
-        font-weight: 750;
-        text-transform: uppercase;
-        letter-spacing: 0.65px;
-        color: var(--pt-txt-dim);
-        background: color-mix(in srgb, var(--pt-bg-deep) 78%, transparent);
-        border: 1px solid var(--pt-border);
-        cursor: pointer;
-        transition: background var(--pt-transition-fast), border-color var(--pt-transition-fast), color var(--pt-transition-fast), box-shadow var(--pt-transition-fast);
-    }
-
-    .pt-mode-chip:hover {
-        border-color: var(--pt-border-hover);
-        color: var(--pt-txt);
-    }
-
-    .pt-mode-dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.28);
-        transition: background var(--pt-transition-fast), box-shadow var(--pt-transition-fast);
-    }
-
-    .pt-motion-toggle:checked ~ .pt-root-bar .pt-mode-live {
-        color: #7ef2b8;
-        border-color: rgba(74, 222, 128, 0.36);
-        background: rgba(74, 222, 128, 0.10);
-    }
-
-    .pt-motion-toggle:checked ~ .pt-root-bar .pt-mode-live .pt-mode-dot {
-        background: #4ade80;
-        box-shadow: 0 0 7px rgba(74, 222, 128, 0.85);
-        animation: ptLiveDot 1.8s ease-in-out infinite;
-    }
-
-    @keyframes ptLiveDot {
-        0%, 100% { transform: scale(1); opacity: 0.9; }
-        50% { transform: scale(1.25); opacity: 1; }
-    }
-
-    .pt-xray-toggle:checked ~ .pt-root-bar .pt-mode-xray {
-        color: #7ee8ff;
-        border-color: rgba(56, 189, 248, 0.46);
-        background: rgba(56, 189, 248, 0.14);
-        box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
-    }
-
     .pt-root-bar::after {
         content: '';
         position: absolute;
         bottom: 0;
-        left: 8%;
-        width: 84%;
+        left: 10%;
+        width: 80%;
         height: 1px;
-        background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pt-accent) 40%, transparent), transparent);
-        opacity: 0.45;
+        background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--pt-accent) 32%, transparent), transparent);
+        opacity: 0.4;
     }
 
     .pt-root-toggle:checked ~ .pt-root-bar {
-        border-bottom-color: rgba(255, 255, 255, 0.06);
+        border-bottom-color: rgba(255,255,255,0.06);
     }
 
     .pt-root-summary {
@@ -4870,32 +4723,26 @@ var pulse_thread_tracker_default = {
         font-weight: 600;
         color: var(--pt-txt-dim);
         text-transform: uppercase;
-        letter-spacing: 0.7px;
+        letter-spacing: 0.6px;
         z-index: 1;
     }
 
     .pt-root-summary .pt-accent-text {
         color: var(--pt-accent);
-        font-weight: 800;
+        font-weight: 700;
     }
 
     .pt-root-chevron {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 4px;
-        cursor: pointer;
-        opacity: 0.54;
+        opacity: 0.4;
         transition: transform var(--pt-transition), opacity var(--pt-transition-fast);
         z-index: 1;
     }
-
-    .pt-root-chevron:hover { opacity: 1; }
 
     .pt-root-toggle:checked ~ .pt-root-bar .pt-root-chevron {
         transform: rotate(180deg);
         opacity: 1;
     }
+
     .pt-root-body {
         max-height: 0;
         overflow: hidden;
@@ -4903,7 +4750,7 @@ var pulse_thread_tracker_default = {
     }
 
     .pt-root-toggle:checked ~ .pt-root-body {
-        max-height: 3600px;
+        max-height: 2400px;
     }
 
     .pt-root-inner {
@@ -4927,805 +4774,33 @@ var pulse_thread_tracker_default = {
         font-size: calc(10px * var(--pt-scale));
         color: var(--pt-txt-dim);
         text-transform: uppercase;
-        letter-spacing: 0.8px;
-        font-weight: 700;
+        letter-spacing: 0.7px;
+        font-weight: 600;
     }
 
     .pt-page-meta .pt-dot-sep {
         width: 3px;
         height: 3px;
         border-radius: 50%;
-        background: rgba(255, 255, 255, 0.22);
-    }
-
-    /* =========================================
-       LIVING PHYSIOLOGY, X-RAY & TACTILE ENGINE
-       ========================================= */
-
-    /* Zero wasted GPU when collapsed, paused, or reduced-motion */
-    .pt-root-toggle:not(:checked) ~ .pt-root-body *,
-    .pt-motion-toggle:not(:checked) ~ .pt-root-body * {
-        animation-play-state: paused !important;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .pulse-tabbed-root * {
-            animation-play-state: paused !important;
-        }
-    }
-
-    /* Interactive hit affordances & floating anatomical HUD */
-    .pt-bio-zone [data-pt-action] {
-        cursor: pointer;
-    }
-
-    .pt-part-hud {
-        position: absolute;
-        top: 8px;
-        left: 10px;
-        max-width: calc(100% - 20px);
-        padding: 3px 8px;
-        border-radius: 999px;
-        font-size: calc(9.5px * var(--pt-scale));
-        font-weight: 700;
-        letter-spacing: 0.35px;
-        color: #f8f5ff;
-        background: rgba(11, 9, 20, 0.90);
-        border: 1px solid color-mix(in srgb, var(--zone-tint, var(--pt-accent)) 45%, rgba(255, 255, 255, 0.16));
-        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
-        pointer-events: none;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        opacity: 0;
-        transform: translateY(-3px) scale(0.97);
-        transition: opacity 150ms ease, transform 150ms ease, border-color 150ms ease;
-        z-index: 8;
-    }
-
-    .pt-part-hud.is-visible {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-
-    .pt-part-hud.is-reflex {
-        border-color: var(--zone-tint, var(--pt-accent));
-        box-shadow: 0 0 12px color-mix(in srgb, var(--zone-tint, var(--pt-accent)) 45%, transparent), 0 6px 16px rgba(0, 0, 0, 0.5);
-    }
-
-    /* Localized Bio-Lens Hover Lift & Subtle Cutaway */
-    .pt-bio-zone svg {
-        transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease;
-    }
-
-    .pt-bio-zone:hover svg {
-        transform: scale(1.028);
-    }
-
-    .pt-bio-zone:hover .pt-breast-duct,
-    .pt-bio-zone:hover .pt-penis-urethra,
-    .pt-bio-zone:hover .pt-vas-deferens,
-    .pt-bio-zone:hover .pt-womb-endometrium-bevel {
-        opacity: 0.95;
-    }
-
-    /* Press-and-hold tactile squeeze (works even without JS!) */
-    .pt-bio-zone:active svg {
-        transform: scale(0.992);
-    }
-
-    /* Global X-Ray Cutaway Mode */
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-bio-zone {
-        border-color: rgba(56, 189, 248, 0.28);
-        box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.16), 0 10px 26px rgba(0, 0, 0, 0.34);
-    }
-
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-womb-wall,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-vag-wall,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-anal-wall,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-bladder-wall,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-scrotum-sac,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-penis-shaft-body,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-penis-glans-body,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-breast-vol-layer {
-        opacity: 0.34;
-        stroke: rgba(125, 211, 252, 0.72);
-    }
-
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-breast-duct,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-penis-urethra,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-vas-deferens,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-epididymis,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-rugae-light,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-womb-endometrium-bevel,
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-bladder-ureter-core {
-        stroke: #7ee8ff;
-        opacity: 1;
-    }
-
-    .pt-xray-toggle:checked ~ .pt-root-body .pt-xray-layer {
-        opacity: 0.92;
-    }
-
-    .pt-xray-layer {
-        opacity: 0;
-        transition: opacity 240ms ease;
-        pointer-events: none;
-    }
-
-    /* --- Cycle Chronometer Interactive Scrub Pip --- */
-    .pt-fertility-ring {
-        cursor: crosshair;
-    }
-
-    .pt-scrub-marker {
-        position: absolute;
-        inset: -3px;
-        transform: rotate(var(--scrub-deg, 0deg));
-        opacity: 0;
-        pointer-events: none;
-        z-index: 6;
-        transition: opacity 140ms ease;
-    }
-
-    .pt-scrub-marker::after {
-        content: '';
-        position: absolute;
-        top: -2px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #7ee8ff;
-        border: 1.5px solid #ffffff;
-        box-shadow: 0 0 10px rgba(126, 232, 255, 0.95);
-    }
-
-    .pt-fertility-ring.is-scrubbing .pt-scrub-marker {
-        opacity: 1;
-    }
-
-    .pt-zone-cycle.is-ovulating .pt-fertility-ring {
-        animation: ptOvuRingPulse var(--pt-bpm, 2.2s) ease-in-out infinite;
-    }
-
-    @keyframes ptOvuRingPulse {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.022); }
-    }
-
-    /* --- Haptic Click Ripple Ring --- */
-    .pt-haptic-ring {
-        fill: none;
-        stroke: var(--zone-tint, #ff8fb8);
-        stroke-width: 1.5;
-        opacity: 0;
-        transform-box: fill-box;
-        transform-origin: center;
-        pointer-events: none;
-    }
-
-    .pt-fx-clench .pt-haptic-ring-canal,
-    .pt-fx-cervix .pt-haptic-ring-cervix,
-    .pt-fx-ovary .pt-haptic-ring-ovary,
-    .pt-fx-letdown .pt-haptic-ring-breast,
-    .pt-fx-oxytocin .pt-haptic-ring-oxytocin,
-    .pt-fx-prostate .pt-haptic-ring-prostate,
-    .pt-fx-twitch .pt-haptic-ring-male,
-    .pt-fx-strain .pt-haptic-ring-bladder {
-        animation: ptHapticBurst 720ms cubic-bezier(0.16, 1, 0.3, 1) 1;
-    }
-
-    @keyframes ptHapticBurst {
-        0% { transform: scale(0.45); opacity: 0.92; }
-        100% { transform: scale(2.15); opacity: 0; }
-    }
-
-    /* Cross-organ coupled border highlight flash */
-    .pt-fx-oxytocin,
-    .pt-fx-prostate,
-    .pt-fx-twitch,
-    .pt-fx-clench,
-    .pt-fx-cervix,
-    .pt-fx-letdown,
-    .pt-fx-ovary,
-    .pt-fx-strain {
-        border-color: color-mix(in srgb, var(--zone-tint, var(--pt-accent)) 62%, rgba(255, 255, 255, 0.25)) !important;
-        box-shadow:
-            inset 0 1px 0 rgba(255, 255, 255, 0.16),
-            0 0 20px color-mix(in srgb, var(--zone-tint, var(--pt-accent)) 26%, transparent),
-            0 12px 28px rgba(0, 0, 0, 0.30) !important;
-    }
-
-    /* --- WOMB & VAGINAL CANAL: Ovulation, Mucus, Peristaltic Clench & Breach --- */
-    .pt-ovum-trail {
-        fill: none;
-        stroke: #ffe58f;
-        stroke-width: 2.2;
-        stroke-linecap: round;
-        stroke-dasharray: 3.5 42;
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .pt-zone-womb.is-ovulating .pt-ovum-trail,
-    .pt-zone-womb.evt-conceived-now .pt-ovum-trail,
-    .pt-zone-womb.pt-fx-ovary .pt-ovum-trail {
-        opacity: 0.92;
-        animation: ptOvumGlide 3.4s linear infinite;
-    }
-
-    .pt-zone-womb.evt-conceived-now .pt-ovum-trail {
-        stroke: #ffd700;
-        stroke-width: 2.8;
-        animation: ptOvumGlide 1.6s cubic-bezier(0.25, 0.8, 0.25, 1) 2;
-    }
-
-    @keyframes ptOvumGlide {
-        0% { stroke-dashoffset: 0; }
-        100% { stroke-dashoffset: -45.5; }
-    }
-
-    .pt-zone-womb.is-ovulating .pt-womb-fimbria,
-    .pt-zone-womb.pt-fx-ovary .pt-womb-fimbria {
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: ptFimbriaSway var(--pt-bpm, 2.2s) ease-in-out infinite;
-    }
-
-    @keyframes ptFimbriaSway {
-        0%, 100% { transform: rotate(0deg) scale(1); }
-        50% { transform: rotate(3.2deg) scale(1.04); }
-    }
-
-    /* Fertile Cervical Mucus descending through the vaginal canal */
-    .pt-fertile-mucus {
-        fill: none;
-        stroke: rgba(255, 240, 248, 0.62);
-        stroke-width: 1.5;
-        stroke-linecap: round;
-        stroke-dasharray: 8 14;
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .pt-zone-womb.is-fertile .pt-fertile-mucus,
-    .pt-zone-womb.is-ovulating .pt-fertile-mucus {
-        opacity: 0.78;
-        animation: ptMucusFlow 2.6s linear infinite;
-    }
-
-    @keyframes ptMucusFlow {
-        0% { stroke-dashoffset: 22; }
-        100% { stroke-dashoffset: 0; }
-    }
-
-    /* Warm capillary arousal flush inside canal when fertile/penetrated */
-    .pt-canal-flush {
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 320ms ease;
-    }
-
-    .pt-zone-womb.is-fertile .pt-canal-flush,
-    .pt-zone-womb.is-penetrated .pt-canal-flush {
-        opacity: 0.55;
-        animation: ptFlushBreathe var(--pt-bpm, 2.2s) ease-in-out infinite;
-    }
-
-    @keyframes ptFlushBreathe {
-        0%, 100% { opacity: 0.28; }
-        50% { opacity: 0.68; }
-    }
-
-    /* Staggered Peristaltic Vaginal Rugae Clench Wave (bottom -> top) */
-    .pt-ruga-band {
-        transform-box: fill-box;
-        transform-origin: center;
-    }
-
-    .pt-ruga-5 { --band-delay: 0s; }
-    .pt-ruga-4 { --band-delay: 0.11s; }
-    .pt-ruga-3 { --band-delay: 0.22s; }
-    .pt-ruga-2 { --band-delay: 0.33s; }
-    .pt-ruga-1 { --band-delay: 0.44s; }
-
-    .pt-zone-womb.is-penetrated .pt-ruga-band {
-        animation: ptPeristalticClench var(--pt-clench-rate, 1.5s) ease-in-out var(--band-delay, 0s) infinite;
-    }
-
-    .pt-zone-womb.is-penetrated.evt-thrust-in .pt-ruga-band {
-        animation:
-            ptPeristalticReflex 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--band-delay, 0s) 1,
-            ptPeristalticClench var(--pt-clench-rate, 1.5s) ease-in-out calc(0.64s + var(--band-delay, 0s)) infinite;
-    }
-
-    .pt-bio-zone.pt-zone-womb.pt-fx-clench .pt-ruga-band,
-    .pt-bio-zone.pt-zone-womb.pt-fx-oxytocin .pt-ruga-band {
-        animation: ptPeristalticReflex 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--band-delay, 0s) 1;
-    }
-    @keyframes ptPeristalticClench {
-        0%, 100% { transform: scaleX(1) scaleY(1); }
-        42% { transform: scaleX(var(--pt-clench-x, 0.90)) scaleY(1.06); }
-        72% { transform: scaleX(1.02) scaleY(0.98); }
-    }
-
-    @keyframes ptPeristalticReflex {
-        0% { transform: scaleX(1) scaleY(1); }
-        36% { transform: scaleX(0.84) scaleY(1.12); }
-        70% { transform: scaleX(1.03) scaleY(0.97); }
-        100% { transform: scaleX(1) scaleY(1); }
-    }
-
-    /* Labial cushions hug shaft when penetrated & squeeze on clench */
-    .pt-labia-left, .pt-labia-right {
-        transform-box: fill-box;
-        transform-origin: center;
-        transition: transform 240ms ease;
-    }
-
-    .pt-zone-womb.is-penetrated .pt-labia-left {
-        animation: ptLabiaLeftFlex var(--pt-clench-rate, 1.5s) ease-in-out infinite;
-    }
-    .pt-zone-womb.is-penetrated .pt-labia-right {
-        animation: ptLabiaRightFlex var(--pt-clench-rate, 1.5s) ease-in-out infinite;
-    }
-    .pt-zone-womb.pt-fx-clench .pt-labia-left {
-        animation: ptLabiaLeftFlex 520ms ease-in-out 1;
-    }
-    .pt-zone-womb.pt-fx-clench .pt-labia-right {
-        animation: ptLabiaRightFlex 520ms ease-in-out 1;
-    }
-
-    @keyframes ptLabiaLeftFlex {
-        0%, 100% { transform: translateX(-1px) scale(1); }
-        45% { transform: translateX(0.8px) scale(0.96); }
-    }
-    @keyframes ptLabiaRightFlex {
-        0%, 100% { transform: translateX(1px) scale(1); }
-        45% { transform: translateX(-0.8px) scale(0.96); }
-    }
-
-    /* Cervical Breathing, Kissed/Breach Clamp & Click Spasm */
-    .pt-cervix {
-        transform-box: fill-box;
-        transform-origin: center;
-    }
-
-    .pt-zone-womb.is-ovulating .pt-cervix-os,
-    .pt-zone-womb.is-fertile .pt-cervix-os {
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: ptOsBreathe var(--pt-bpm, 2.2s) ease-in-out infinite;
-    }
-
-    @keyframes ptOsBreathe {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.16); }
-    }
-
-    .pt-zone-womb.is-cervix-kissed .pt-cervix,
-    .pt-zone-womb.is-breaching .pt-cervix {
-        animation: ptCervixClamp var(--pt-clench-rate, 1.4s) ease-in-out infinite;
-    }
-
-    .pt-zone-womb.pt-fx-cervix .pt-cervix,
-    .pt-zone-womb.pt-fx-oxytocin .pt-cervix {
-        animation: ptCervixSpasm 720ms cubic-bezier(0.22, 1, 0.36, 1) 1;
-    }
-
-    @keyframes ptCervixClamp {
-        0%, 100% { transform: scale(1); }
-        45% { transform: scaleX(1.06) scaleY(0.93); }
-        72% { transform: scaleX(0.97) scaleY(1.04); }
-    }
-
-    @keyframes ptCervixSpasm {
-        0% { transform: scale(1); }
-        28% { transform: scaleX(0.90) scaleY(1.12); }
-        58% { transform: scaleX(1.08) scaleY(0.92); }
-        100% { transform: scale(1); }
-    }
-
-    /* Penetrating Phallus Micro-Bob, Vein Pulse & Turn-Delta Thrust-In */
-    .pt-vag-shaft-motion,
-    .pt-anal-shaft-motion {
-        transform-box: fill-box;
-        transform-origin: center;
-    }
-
-    .pt-zone-womb.is-penetrated .pt-vag-shaft-motion,
-    .pt-zone-anal.is-penetrated .pt-anal-shaft-motion {
-        animation: ptShaftMicroBob var(--pt-clench-rate, 1.6s) ease-in-out infinite;
-    }
-
-    .pt-zone-womb.evt-thrust-in .pt-vag-shaft-motion,
-    .pt-zone-anal.evt-thrust-in .pt-anal-shaft-motion {
-        animation:
-            ptThrustIn 820ms cubic-bezier(0.18, 0.9, 0.24, 1.04) 1,
-            ptShaftMicroBob var(--pt-clench-rate, 1.6s) ease-in-out 840ms infinite;
-    }
-
-    @keyframes ptThrustIn {
-        0% { transform: translateY(var(--delta-thrust-y, 18px)); }
-        72% { transform: translateY(-2.4px); }
-        100% { transform: translateY(0); }
-    }
-
-    @keyframes ptShaftMicroBob {
-        0%, 100% { transform: translateY(0); }
-        45% { transform: translateY(-2.2px); }
-    }
-
-    .pt-zone-womb.is-penetrated .pt-shaft-vein,
-    .pt-zone-anal.is-penetrated .pt-shaft-vein,
-    .pt-zone-male.is-loaded .pt-shaft-vein,
-    .pt-zone-male.is-aroused .pt-shaft-vein {
-        animation: ptVeinPulse var(--pt-bpm, 1.8s) ease-in-out infinite;
-    }
-
-    @keyframes ptVeinPulse {
-        0%, 100% { opacity: 0.45; }
-        40% { opacity: 0.95; }
-    }
-
-    /* Fluid Turn-Delta Surge + Meniscus Slosh + Rising Bubbles */
-    .pt-fluid-surge-group {
-        transform-box: fill-box;
-        transform-origin: center bottom;
-    }
-
-    .pt-zone-womb.evt-fill-surge .pt-fluid-surge-group,
-    .pt-zone-anal.evt-fill-surge .pt-fluid-surge-group,
-    .pt-zone-bladder.evt-bladder-surge .pt-fluid-surge-group {
-        animation: ptFluidRise 950ms cubic-bezier(0.16, 1, 0.3, 1) 1;
-    }
-
-    @keyframes ptFluidRise {
-        0% { transform: translateY(var(--delta-fill-y, 16px)); }
-        78% { transform: translateY(-1.8px); }
-        100% { transform: translateY(0); }
-    }
-
-    .pt-meniscus-slosh {
-        transform-box: fill-box;
-        transform-origin: center;
-    }
-
-    .pt-zone-womb.is-penetrated .pt-meniscus-slosh,
-    .pt-zone-womb.is-breaching .pt-meniscus-slosh,
-    .pt-zone-anal.is-penetrated .pt-meniscus-slosh,
-    .pt-zone-bladder.is-strained .pt-meniscus-slosh {
-        animation: ptMeniscusRock var(--pt-clench-rate, 1.8s) ease-in-out infinite;
-    }
-
-    .pt-zone-womb.evt-fill-surge .pt-meniscus-slosh,
-    .pt-zone-anal.evt-fill-surge .pt-meniscus-slosh,
-    .pt-zone-bladder.evt-bladder-surge .pt-meniscus-slosh {
-        animation: ptMeniscusSplash 740ms ease-in-out 1;
-    }
-
-    .pt-zone-womb.is-penetrated.evt-fill-surge .pt-meniscus-slosh,
-    .pt-zone-womb.is-breaching.evt-fill-surge .pt-meniscus-slosh,
-    .pt-zone-anal.is-penetrated.evt-fill-surge .pt-meniscus-slosh,
-    .pt-zone-bladder.is-strained.evt-bladder-surge .pt-meniscus-slosh {
-        animation:
-            ptMeniscusSplash 740ms ease-in-out 1,
-            ptMeniscusRock var(--pt-clench-rate, 1.8s) ease-in-out 760ms infinite;
-    }
-
-    .pt-bio-zone.pt-zone-womb.pt-fx-clench .pt-meniscus-slosh,
-    .pt-bio-zone.pt-zone-womb.pt-fx-cervix .pt-meniscus-slosh,
-    .pt-bio-zone.pt-zone-anal.pt-fx-clench .pt-meniscus-slosh,
-    .pt-bio-zone.pt-zone-bladder.pt-fx-strain .pt-meniscus-slosh {
-        animation: ptMeniscusSplash 740ms ease-in-out 1;
-    }
-
-    @keyframes ptMeniscusRock {
-        0%, 100% { transform: rotate(0deg) scaleY(1); }
-        30% { transform: rotate(var(--pt-slosh-deg, 2deg)) scaleY(1.12); }
-        70% { transform: rotate(calc(var(--pt-slosh-deg, 2deg) * -1)) scaleY(0.94); }
-    }
-
-    @keyframes ptMeniscusSplash {
-        0% { transform: rotate(0deg) scaleY(1); }
-        25% { transform: rotate(3.4deg) scaleY(1.26); }
-        55% { transform: rotate(-2.8deg) scaleY(0.88); }
-        80% { transform: rotate(1.4deg) scaleY(1.08); }
-        100% { transform: rotate(0deg) scaleY(1); }
-    }
-
-    .pt-fluid-bubble {
-        animation: ptBubbleDrift 3.6s ease-in-out infinite;
-    }
-
-    @keyframes ptBubbleDrift {
-        0%, 100% { transform: translateY(0); opacity: 0.48; }
-        50% { transform: translateY(-3.5px); opacity: 0.85; }
-    }
-
-    /* Fertilization Bloom when conceived this turn */
-    .pt-zone-womb.evt-conceived-now .pt-womb-seed-halo {
-        animation: ptConceptionBloom 1.4s cubic-bezier(0.16, 1, 0.3, 1) 1, seedHalo 2.6s ease-in-out 1.4s infinite;
-    }
-
-    @keyframes ptConceptionBloom {
-        0% { transform: scale(0.2); opacity: 0; }
-        45% { transform: scale(1.75); opacity: 1; }
-        100% { transform: scale(1); opacity: 0.65; }
-    }
-
-    /* --- BREASTS: Lactiferous Duct Letdown Wave & Oxytocin Pulse --- */
-    .pt-breast-duct-flow {
-        fill: none;
-        stroke: rgba(255, 250, 224, 0.85);
-        stroke-width: 1.35;
-        stroke-linecap: round;
-        stroke-dasharray: 5 18;
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .pt-zone-breast.is-letdown .pt-breast-duct-flow {
-        opacity: 0.72;
-        animation: ptDuctLetdown var(--pt-duct-rate, 2.2s) linear infinite;
-    }
-
-    .pt-zone-breast.is-letdown.evt-letdown .pt-breast-duct-flow {
-        opacity: 0.94;
-        stroke: #fff7cf;
-        animation:
-            ptDuctLetdown 820ms linear 2,
-            ptDuctLetdown var(--pt-duct-rate, 2.2s) linear 1640ms infinite;
-    }
-
-    .pt-bio-zone.pt-zone-breast.pt-fx-letdown .pt-breast-duct-flow,
-    .pt-bio-zone.pt-zone-breast.pt-fx-oxytocin .pt-breast-duct-flow {
-        opacity: 0.98;
-        stroke: #fff7cf;
-        animation: ptDuctLetdown 820ms linear 2;
-    }
-
-    @keyframes ptDuctLetdown {
-        0% { stroke-dashoffset: 0; }
-        100% { stroke-dashoffset: 23; }
-    }
-
-    .pt-milk-drip {
-        animation-duration: var(--pt-drip-rate, 2.2s);
-    }
-
-    .pt-zone-breast.pt-fx-letdown .pt-areola,
-    .pt-zone-breast.pt-fx-oxytocin .pt-areola {
-        transform-box: fill-box;
-        transform-origin: center;
-        animation: ptAreolaPulse 760ms ease-in-out 1;
-    }
-
-    @keyframes ptAreolaPulse {
-        0%, 100% { transform: scale(1); }
-        45% { transform: scale(1.16); }
-    }
-
-    /* --- MALE: Vas Deferens Pulse, Ejaculation Surge & Arousal Twitch --- */
-    .pt-vas-pulse {
-        fill: none;
-        stroke: rgba(255, 248, 255, 0.88);
-        stroke-width: 1.9;
-        stroke-linecap: round;
-        stroke-dasharray: 5 26;
-        opacity: 0;
-        pointer-events: none;
-    }
-
-    .pt-zone-male.is-recovering .pt-vas-pulse {
-        opacity: 0.48;
-        animation: ptVasFlow 3.2s linear infinite;
-    }
-
-    .pt-zone-male.is-recovering.evt-ejaculated .pt-vas-pulse {
-        opacity: 0.85;
-        animation:
-            ptVasFlow 640ms linear 2,
-            ptVasFlow 3.2s linear 1280ms infinite;
-    }
-
-    .pt-zone-male.evt-ejaculated .pt-vas-pulse,
-    .pt-bio-zone.pt-zone-male.pt-fx-twitch .pt-vas-pulse {
-        opacity: 0.96;
-        animation: ptVasFlow 640ms linear 2;
-    }
-
-    @keyframes ptVasFlow {
-        0% { stroke-dashoffset: 31; }
-        100% { stroke-dashoffset: 0; }
-    }
-
-    .pt-male-shaft-group {
-        transform-box: fill-box;
-        transform-origin: center bottom;
-    }
-
-    .pt-zone-male.is-loaded .pt-male-shaft-group,
-    .pt-zone-male.is-aroused .pt-male-shaft-group {
-        animation: ptMaleBreathe var(--pt-bpm, 2.1s) ease-in-out infinite;
-    }
-
-    .pt-zone-male.is-loaded.evt-ejaculated .pt-male-shaft-group,
-    .pt-zone-male.is-aroused.evt-ejaculated .pt-male-shaft-group {
-        animation:
-            ptMaleTwitch 620ms cubic-bezier(0.22, 1, 0.36, 1) 1,
-            ptMaleBreathe var(--pt-bpm, 2.1s) ease-in-out 640ms infinite;
-    }
-
-    .pt-zone-male.evt-ejaculated .pt-male-shaft-group,
-    .pt-bio-zone.pt-zone-male.pt-fx-twitch .pt-male-shaft-group {
-        animation: ptMaleTwitch 620ms cubic-bezier(0.22, 1, 0.36, 1) 1;
-    }
-
-    @keyframes ptMaleBreathe {
-        0%, 100% { transform: translateY(0) scaleY(1); }
-        45% { transform: translateY(-1.2px) scaleY(1.012); }
-    }
-
-    @keyframes ptMaleTwitch {
-        0% { transform: translateY(0) scaleY(1); }
-        28% { transform: translateY(-3.2px) scaleY(1.032); }
-        56% { transform: translateY(0.5px) scaleY(0.992); }
-        80% { transform: translateY(-1.5px) scaleY(1.015); }
-        100% { transform: translateY(0) scaleY(1); }
-    }
-
-    /* --- ANAL & PROSTATE: Tightness-Driven Clench & Prostate Compression --- */
-    .pt-anal-fold {
-        transform-box: fill-box;
-        transform-origin: center;
-    }
-
-    .pt-fold-4 { --band-delay: 0s; }
-    .pt-fold-3 { --band-delay: 0.12s; }
-    .pt-fold-2 { --band-delay: 0.24s; }
-    .pt-fold-1 { --band-delay: 0.36s; }
-
-    .pt-zone-anal.is-penetrated .pt-anal-fold {
-        animation: ptAnalClench var(--pt-clench-rate, 1.55s) ease-in-out var(--band-delay, 0s) infinite;
-    }
-
-    .pt-zone-anal.is-penetrated.evt-thrust-in .pt-anal-fold {
-        animation:
-            ptAnalReflex 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--band-delay, 0s) 1,
-            ptAnalClench var(--pt-clench-rate, 1.55s) ease-in-out calc(0.64s + var(--band-delay, 0s)) infinite;
-    }
-
-    .pt-bio-zone.pt-zone-anal.pt-fx-clench .pt-anal-fold {
-        animation: ptAnalReflex 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--band-delay, 0s) 1;
-    }
-    @keyframes ptAnalClench {
-        0%, 100% { transform: scaleX(1); }
-        45% { transform: scaleX(var(--pt-anal-clamp-x, 0.89)); }
-    }
-
-    @keyframes ptAnalReflex {
-        0% { transform: scaleX(1); }
-        35% { transform: scaleX(0.82); }
-        100% { transform: scaleX(1); }
-    }
-
-    .pt-sphincter-left, .pt-sphincter-right {
-        transform-box: fill-box;
-        transform-origin: center;
-    }
-
-    .pt-zone-anal.is-penetrated .pt-sphincter-left,
-    .pt-zone-anal.pt-fx-clench .pt-sphincter-left {
-        animation: ptSphincterL var(--pt-clench-rate, 1.5s) ease-in-out infinite;
-    }
-    .pt-zone-anal.is-penetrated .pt-sphincter-right,
-    .pt-zone-anal.pt-fx-clench .pt-sphincter-right {
-        animation: ptSphincterR var(--pt-clench-rate, 1.5s) ease-in-out infinite;
-    }
-
-    @keyframes ptSphincterL {
-        0%, 100% { transform: translateX(0); }
-        45% { transform: translateX(1.6px); }
-    }
-    @keyframes ptSphincterR {
-        0%, 100% { transform: translateX(0); }
-        45% { transform: translateX(-1.6px); }
-    }
-
-    .pt-zone-anal.is-prostate-hit .pt-prostate,
-    .pt-zone-anal.pt-fx-prostate .pt-prostate,
-    .pt-zone-anal.evt-prostate-spike .pt-prostate {
-        transform-box: fill-box;
-        transform-origin: right center;
-        animation: ptProstateCompress var(--pt-bpm, 1.5s) ease-in-out infinite;
-    }
-
-    @keyframes ptProstateCompress {
-        0%, 100% { transform: scaleX(1) scaleY(1); }
-        40% { transform: scaleX(0.86) scaleY(1.08) translateX(-1.2px); }
-        72% { transform: scaleX(1.05) scaleY(0.97); }
-    }
-
-    /* --- BLADDER & KIDNEYS: Ureteral Peristaltic Boluses & Pressure Tremor --- */
-    .pt-ureter-flow {
-        fill: none;
-        stroke: rgba(255, 240, 160, 0.88);
-        stroke-width: 2.1;
-        stroke-linecap: round;
-        stroke-dasharray: 4.5 38;
-        animation: ptUreterBolus var(--pt-ureter-rate, 3.2s) linear infinite;
-        pointer-events: none;
-    }
-
-    .pt-ureter-flow-r {
-        animation-delay: 1.4s;
-    }
-
-    @keyframes ptUreterBolus {
-        0% { stroke-dashoffset: 42.5; }
-        100% { stroke-dashoffset: 0; }
-    }
-
-    .pt-bladder-body-group {
-        transform-box: fill-box;
-        transform-origin: center;
-    }
-
-    .pt-zone-bladder.is-strained .pt-bladder-body-group {
-        animation: ptBladderTremor 280ms ease-in-out infinite;
-    }
-
-    .pt-zone-bladder.pt-fx-strain .pt-bladder-body-group {
-        animation: ptBladderSpasm 650ms ease-in-out 1;
-    }
-
-    @keyframes ptBladderTremor {
-        0%, 100% { transform: translate(0, 0); }
-        25% { transform: translate(var(--pt-tremor, 0.45px), -0.25px); }
-        75% { transform: translate(calc(var(--pt-tremor, 0.45px) * -1), 0.25px); }
-    }
-
-    @keyframes ptBladderSpasm {
-        0%, 100% { transform: scale(1); }
-        30% { transform: scaleX(0.95) scaleY(1.04); }
-        65% { transform: scaleX(1.03) scaleY(0.97); }
-    }
-
-    .pt-bladder-drip {
-        animation-duration: var(--pt-drip-rate, 1.6s);
+        background: rgba(255,255,255,0.15);
     }
 </style>
 
 <div class="pulse-tabbed-root sim-tracker-tabs">
     <input type="checkbox" id="pt-root-toggle" class="pt-root-toggle" checked>
-    <input type="checkbox" id="pt-motion-toggle" class="pt-motion-toggle" checked>
-    <input type="checkbox" id="pt-xray-toggle" class="pt-xray-toggle">
 
-    <!-- Collapse bar: global summary + Live / X-Ray mode controls -->
-    <div class="pt-root-bar">
-        <label for="pt-root-toggle" class="pt-root-hit">
-            <div class="pt-root-summary">
-                <span class="pt-accent-text">{{characters.length}} Tracking</span>
-                <span>\u2022</span>
-                <span>{{currentDate}}</span>
-                {{#if currentTime}}<span>\u2022</span><span>{{currentTime}}</span>{{/if}}
-            </div>
-        </label>
-        <div class="pt-root-controls">
-            <label for="pt-motion-toggle" class="pt-mode-chip pt-mode-live" title="Toggle live physiological motion">
-                <span class="pt-mode-dot"></span><span>Live</span>
-            </label>
-            <label for="pt-xray-toggle" class="pt-mode-chip pt-mode-xray" title="Toggle anatomical X-Ray cutaway">
-                <span>X-Ray</span>
-            </label>
-            <label for="pt-root-toggle" class="pt-root-chevron" title="Collapse or expand tracker">
-                <svg class="icon-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-            </label>
+    <!-- Collapse bar: global summary -->
+    <label for="pt-root-toggle" class="pt-root-bar">
+        <div class="pt-root-summary">
+            <span class="pt-accent-text">{{characters.length}} Tracking</span>
+            <span>\u2022</span>
+            <span>{{currentDate}}</span>
+            {{#if currentTime}}<span>\u2022</span><span>{{currentTime}}</span>{{/if}}
         </div>
-    </div>
+        <div class="pt-root-chevron">
+            <svg class="icon-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+    </label>
 
     <div class="pt-root-body">
         <div class="pt-root-inner">
@@ -5750,7 +4825,7 @@ var pulse_thread_tracker_default = {
             <!-- Viewport -->
             <div class="pt-viewport">
                 {{#each characters}}
-                <div class="pt-page" data-index="{{@index}}" style="--marker-deg: {{multiply (subtract stats.cycle_day 1) 12.86}}deg; --ref-angle: {{divide (multiply stats.refractory_minutes 180) stats.refractory_total}}deg; --pt-bpm: {{physiology.bpmPeriodSec}}; --pt-clench-rate: {{physiology.clenchPeriodSec}}; --pt-clench-x: {{physiology.clenchScaleX}}; --pt-anal-clamp-x: {{physiology.analClampScaleX}}; --pt-slosh-deg: {{physiology.sloshDeg}}; --pt-tremor: {{physiology.tremorAmpPx}}; --pt-drip-rate: {{physiology.dripPeriodSec}}; --pt-duct-rate: {{physiology.ductPulseSec}}; --pt-ureter-rate: {{physiology.ureterPeriodSec}};">
+                <div class="pt-page" data-index="{{@index}}" style="{{#if bgColor}}--marker-deg: {{multiply (subtract stats.cycle_day 1) 12.86}}deg; --ref-angle: {{divide (multiply stats.refractory_minutes 180) stats.refractory_total}}deg;{{/if}}">
 
                     <!-- Subtle meta line replacing the old big header -->
                     <div class="pt-page-meta">
@@ -5768,15 +4843,13 @@ var pulse_thread_tracker_default = {
             {{#if (or (hasFertilityTracking stats) (hasRefractoryTracking stats) (hasLactationTracking stats) (hasAnalTracking stats) (eqi stats.sex "male") (eqi stats.sex "female") (eqi stats.sex "futanari") (eqi stats.sex "futa") (eqi stats.sex "both") (eqi stats.sex "intersex") (eqi stats.sex "hermaphrodite") (gt stats.bladder_fullness_pct 0) (gt stats.urination_need_pct 0) (gt stats.bladder_pressure_pct 0))}}
             <div class="pt-bio-stack">
                 {{#if (hasFertilityTracking stats)}}
-                <!-- CYCLE CHRONOMETER -->
-                <div class="pt-bio-zone pt-zone-cycle {{#if physiology.isOvulating}}is-ovulating{{/if}}">
-                        <div class="pt-part-hud" aria-hidden="true"></div>
+                <div class="pt-bio-column">
+                    <div class="pt-bio-zone">
                         <div class="pt-fertility-visuals">
-                            <div class="pt-fertility-ring" data-pt-ring="1" style="--cycle-accent: {{#if (eq (cycleStage stats) "ovulation")}}var(--cy-ovu){{else if (eq (cycleStage stats) "menstruation")}}var(--cy-men){{else if (eq (cycleStage stats) "follicular")}}var(--cy-fol){{else if (eq (cycleStage stats) "luteal")}}var(--cy-lut){{else}}var(--cy-preg){{/if}};">
+                            <div class="pt-fertility-ring" style="--cycle-accent: {{#if (eq (cycleStage stats) "ovulation")}}var(--cy-ovu){{else if (eq (cycleStage stats) "menstruation")}}var(--cy-men){{else if (eq (cycleStage stats) "follicular")}}var(--cy-fol){{else if (eq (cycleStage stats) "luteal")}}var(--cy-lut){{else}}var(--cy-preg){{/if}};">
                                 <div class="pt-fertility-core"></div>
                                 <div class="pt-fertility-marker {{#if (eq (cycleStage stats) "ovulation")}}ovulation-glow{{/if}}"
                                      style="color: {{#if (eq (cycleStage stats) "ovulation")}}var(--cy-ovu){{else if (eq (cycleStage stats) "menstruation")}}var(--cy-men){{else if (eq (cycleStage stats) "follicular")}}var(--cy-fol){{else if (eq (cycleStage stats) "luteal")}}var(--cy-lut){{else}}var(--cy-preg){{/if}};"></div>
-                                <div class="pt-scrub-marker"></div>
                                 <div class="pt-fertility-label">
                                     {{#if (or stats.preg (eq (cycleStage stats) "pregnancy"))}}
                                         <strong>{{#if stats.days_preg}}{{stats.days_preg}}{{else}}0{{/if}}</strong><span>Preg</span>
@@ -5814,156 +4887,257 @@ var pulse_thread_tracker_default = {
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                    <div class="pt-bio-zone">
+                        <div class="pt-womb-vessel" style="--cycle-accent: {{#if (eq (cycleStage stats) "ovulation")}}var(--cy-ovu){{else if (eq (cycleStage stats) "menstruation")}}var(--cy-men){{else if (eq (cycleStage stats) "follicular")}}var(--cy-fol){{else if (eq (cycleStage stats) "luteal")}}var(--cy-lut){{else}}var(--cy-preg){{/if}};">
+                            <svg class="pt-womb-svg" viewBox="0 0 100 160" aria-hidden="true" focusable="false">
+                                <defs>
+                                    <clipPath id="pt-womb-clip-{{@index}}">
+                                        <path d="M50 24 C62 24 72 34 72 46 C72 57 66 66 58 74 C54 78 52 83 50 88 C48 83 46 78 42 74 C34 66 28 57 28 46 C28 34 38 24 50 24 Z" />
+                                    </clipPath>
+                                    <linearGradient id="pt-womb-depth-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="#7a3a55" stop-opacity="0.85" />
+                                        <stop offset="100%" stop-color="#3a1528" stop-opacity="0.95" />
+                                    </linearGradient>
+                                    <!-- Vaginal canal: os at (50,90) down to the introitus (~y148).
+                                         Shares the accent-driven palette; clip keeps the split-cervix
+                                         leak inside the canal walls. -->
+                                    <clipPath id="pt-vag-clip-{{@index}}">
+                                        <path d="M 42 96 C 37 112, 35 126, 37 138 C 38.5 146, 42 150, 45 152.5 C 48 154.5, 52 154.5, 55 152.5 C 58 150, 61.5 146, 63 138 C 65 126, 63 112, 58 96 C 55.5 100, 44.5 100, 42 96 Z" />
+                                    </clipPath>
+                                    <linearGradient id="pt-vag-depth-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="#6b2a48" stop-opacity="0.85" />
+                                        <stop offset="100%" stop-color="#2a0d20" stop-opacity="0.95" />
+                                    </linearGradient>
+                                    <linearGradient id="pt-shaft-skin-{{@index}}" x1="0" y1="0" x2="1" y2="0">
+                                        <stop offset="0%" stop-color="#f2c9ac" />
+                                        <stop offset="55%" stop-color="#e0a184" />
+                                        <stop offset="100%" stop-color="#bd7a5e" />
+                                    </linearGradient>
+                                </defs>
+                                <path class="pt-womb-outline" d="M36 30 C28 22 18 24 14 28 M64 30 C72 22 82 24 86 28 M36 30 C34 36 38 40 42 43 M64 30 C66 36 62 40 58 43 M42 43 C38 38 32 37 28 42 C24 47 27 55 34 58 M58 43 C62 38 68 37 72 42 C76 47 73 55 66 58 M50 24 C62 24 72 34 72 46 C72 57 66 66 58 74 C54 78 52 83 50 88 C48 83 46 78 42 74 C34 66 28 57 28 46 C28 34 38 24 50 24 Z" />
+                                <circle class="pt-womb-ovary-halo {{#if (isConceived stats)}}pulse{{/if}}" cx="14" cy="30" r="5" />
+                                <circle class="pt-womb-ovary {{#if (isConceived stats)}}pulse{{/if}}" cx="14" cy="30" r="5" />
+                                {{#unless (or stats.preg (eq (cycleStage stats) "pregnancy"))}}
+                                <circle class="pt-womb-ovary-halo {{#if (isConceived stats)}}pulse{{/if}}" cx="86" cy="30" r="5" />
+                                <circle class="pt-womb-ovary {{#if (isConceived stats)}}pulse{{/if}}" cx="86" cy="30" r="5" />
+                                {{/unless}}
+                                {{#if (or stats.preg (eq (cycleStage stats) "pregnancy"))}}
+                                <!-- Seed inside womb when pregnant -->
+                                <circle class="pt-womb-seed" cx="50" cy="56" r="4" />
+                                {{/if}}
+                                <path class="pt-womb-inner" style="fill:url(#pt-womb-depth-{{@index}})" d="M50 24 C62 24 72 34 72 46 C72 57 66 66 58 74 C54 78 52 83 50 88 C48 83 46 78 42 74 C34 66 28 57 28 46 C28 34 38 24 50 24 Z" />
+                                <!-- Vaginal canal walls, interior and rugae -->
+                                <path class="pt-vag-outline" d="M 42 96 C 37 112, 35 126, 37 138 C 38.5 146, 42 150, 45 152.5 C 48 154.5, 52 154.5, 55 152.5 C 58 150, 61.5 146, 63 138 C 65 126, 63 112, 58 96 C 55.5 100, 44.5 100, 42 96 Z" />
+                                <path class="pt-vag-inner" style="fill:url(#pt-vag-depth-{{@index}})" d="M 42 96 C 37 112, 35 126, 37 138 C 38.5 146, 42 150, 45 152.5 C 48 154.5, 52 154.5, 55 152.5 C 58 150, 61.5 146, 63 138 C 65 126, 63 112, 58 96 C 55.5 100, 44.5 100, 42 96 Z" />
+                                <path class="pt-vag-rugae" d="M 37.5 112 Q 50 118 62.5 112 M 36 128 Q 50 134 64 128 M 38.5 142 Q 50 147 61.5 142" />
+                                <!-- Fornix dimples hugging the cervical collar -->
+                                <path class="pt-fornix" d="M 38 96 Q 42 101 47 100 M 62 96 Q 58 101 53 100" />
+                                <!-- Introitus lips -->
+                                <path class="pt-introitus" d="M 44 152 C 44 156, 56 156, 56 152" />
+                                <path class="pt-introitus" d="M 42 153 C 42 158, 58 158, 58 153" />
+                                {{#if (and (eq (cervixState stats) "split") (gt stats.womb_fullness_pct 0))}}
+                                <!-- Split cervix: womb contents leaking down the canal -->
+                                <g clip-path="url(#pt-vag-clip-{{@index}})">
+                                    <rect class="pt-canal-leak" x="0" y="{{subtract 152 (divide (multiply (clampPercent stats.womb_fullness_pct) 52) 100)}}" width="100" height="60" />
+                                </g>
+                                <ellipse class="pt-canal-drip" cx="50" cy="159" rx="1.5" ry="2.5" />
+                                {{/if}}
+                                <g clip-path="url(#pt-womb-clip-{{@index}})">
+                                    <rect class="pt-womb-liquid" x="0" y="{{wombFillTop stats.womb_fullness_pct}}" width="100" height="{{wombFillHeight stats.womb_fullness_pct}}" />
+                                    <path class="pt-womb-surface" d="M33 {{wombFillTop stats.womb_fullness_pct}} C40 {{add (wombFillTop stats.womb_fullness_pct) 3}} 60 {{add (wombFillTop stats.womb_fullness_pct) 3}} 67 {{wombFillTop stats.womb_fullness_pct}}" />
+                                </g>
+                                <!-- Cervical wall: collar + os aperture keyed to cervix_state_id -->
+                                <g class="pt-cervix {{cervixOsClass stats}}">
+                                    <ellipse class="pt-cervix-collar" cx="50" cy="90" rx="11" ry="7.5" />
+                                    <circle class="pt-cervix-os" cx="50" cy="90" r="{{cervixOsR stats}}" />
+                                    {{#if (eq (cervixState stats) "split")}}
+                                    <path class="pt-cervix-tear" d="M 42 86.5 L 45 90 L 41 92 L 44 95 M 58 86.5 L 55 90 L 59 92 L 56 95" />
+                                    {{/if}}
+                                </g>
+                                {{#if (gt stats.vag_depth_pct 0)}}
+                                <!-- Penetrating shaft: layered phallic build (body + coronal
+                                     ridge + dome glans). Tip advances with vag_depth_pct;
+                                     past 100 the head slips through the split os into the
+                                     womb cavity. -->
+                                <g class="pt-shaft-group">
+                                    <rect class="pt-shaft" style="fill:url(#pt-shaft-skin-{{@index}})" x="43.5" y="{{add (vagShaftTopY stats) 7}}" width="13" height="{{subtract (subtract 158 (vagShaftTopY stats)) 7}}" rx="6.5" />
+                                    <ellipse class="pt-shaft-corona" cx="50" cy="{{add (vagShaftTopY stats) 7}}" rx="8.2" ry="2.6" />
+                                    <ellipse class="pt-shaft-glans" cx="50" cy="{{add (vagShaftTopY stats) 4.6}}" rx="7.2" ry="5.4" />
+                                </g>
+                                {{/if}}
+                            </svg>
+                        </div>
+                        <div class="pt-bio-panel">
+                            <div class="pt-bio-title-row">
+                                <h4>Womb</h4>
+                                <span class="pt-risk-badge risk-preg">{{clampPercent stats.womb_fullness_pct}}%</span>
+                            </div>
+                            <div class="pt-bio-grid">
+                                <div class="pt-bio-row">
+                                    <span class="pt-bio-key">Fullness</span>
+                                    <span class="pt-bio-value">{{clampPercent stats.womb_fullness_pct}}%</span>
+                                </div>
+                                <div class="pt-womb-meter"><div class="pt-womb-meter-fill" style="width: {{clampPercent stats.womb_fullness_pct}}%"></div></div>
+                                <div class="pt-bio-row">
+                                    <span class="pt-bio-key">Receptive</span>
+                                    <span class="pt-bio-value">{{clampPercent stats.womb_receptivity_pct}}%</span>
+                                </div>
+                                <div class="pt-womb-meter"><div class="pt-womb-meter-fill" style="width: {{clampPercent stats.womb_receptivity_pct}}%"></div></div>
+                                <div class="pt-bio-row">
+                                    <span class="pt-bio-key">Cervix</span>
+                                    <span class="pt-bio-value"><span class="pt-os-chip {{cervixOsClass stats}}">{{cervixStateLabel stats}}</span></span>
+                                </div>
+                                {{#if (gt stats.vag_depth_pct 0)}}
+                                <div class="pt-bio-row">
+                                    <span class="pt-bio-key">Depth</span>
+                                    <span class="pt-bio-value">{{#if (gt stats.vag_depth_pct 100)}}{{stats.vag_depth_pct}}% \xB7 womb{{else}}{{clampPercent stats.vag_depth_pct}}%{{/if}}</span>
+                                </div>
+                                <div class="pt-womb-meter pt-depth-meter">
+                                    <div class="pt-womb-meter-fill pt-depth-fill" style="width: {{vagDepthBar stats}}%"></div>
+                                    <span class="pt-depth-marker"></span>
+                                </div>
+                                {{/if}}
+                                <div class="pt-bio-row">
+                                    <span class="pt-bio-key">This Cycle</span>
+                                    <span class="pt-bio-value">{{#if stats.breeding_count}}{{stats.breeding_count}}\xD7{{else}}0{{/if}}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 {{/if}}
 
-                {{#if (hasLactationTracking stats)}}
-                <!-- FEMALE: 3D BREASTS, TORSO, MAMMARY DUCTS & LACTATION -->
-                <div class="pt-bio-zone pt-zone-breast {{#if physiology.isMilkLetdown}}is-letdown{{/if}} {{#if physiology.evtMilkLetdown}}evt-letdown{{/if}}">
-                        <div class="pt-part-hud" aria-hidden="true"></div>
+                {{#if (or (hasRefractoryTracking stats) (hasLactationTracking stats) (hasAnalTracking stats) (eqi stats.sex "male") (eqi stats.sex "female") (eqi stats.sex "futanari") (eqi stats.sex "futa") (eqi stats.sex "both") (eqi stats.sex "intersex") (eqi stats.sex "hermaphrodite") (gt stats.bladder_fullness_pct 0) (gt stats.urination_need_pct 0) (gt stats.bladder_pressure_pct 0))}}
+                <div class="pt-bio-column">
+                    {{#if (hasRefractoryTracking stats)}}
+                    <div class="pt-bio-zone">
+                        <div class="pt-male-visuals {{#if (eq stats.sex "futanari")}}pt-futa-accent{{/if}}">
+                            <div class="pt-penis-container">
+                                <svg class="pt-penis-svg" viewBox="0 0 100 140" aria-hidden="true" focusable="false">
+                                    <defs>
+                                        <clipPath id="pt-penis-clip-{{@index}}">
+                                            <ellipse cx="28" cy="108" rx="18" ry="22" />
+                                            <ellipse cx="72" cy="108" rx="18" ry="22" />
+                                        </clipPath>
+                                        <linearGradient id="pt-penis-depth-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                            <stop offset="0%" stop-color="#7a5a4a" stop-opacity="0.5" />
+                                            <stop offset="100%" stop-color="#3a2015" stop-opacity="0.7" />
+                                        </linearGradient>
+                                    </defs>
+                                    <!-- Shaft -->
+                                    <path class="pt-penis-shaft" d="M38 78 C36 58 34 38 36 18 C36 8 42 2 50 2 C58 2 64 8 64 18 C66 38 64 58 62 78" />
+                                    <!-- Glans -->
+                                    <path class="pt-penis-glans" d="M36 18 C36 6 42 0 50 0 C58 0 64 6 64 18 C64 28 58 34 50 34 C42 34 36 28 36 18 Z" />
+                                    <!-- Testicle inner depth -->
+                                    <ellipse cx="28" cy="108" rx="16" ry="20" fill="url(#pt-penis-depth-{{@index}})" />
+                                    <ellipse cx="72" cy="108" rx="16" ry="20" fill="url(#pt-penis-depth-{{@index}})" />
+                                    <!-- Testicle outlines -->
+                                    <ellipse class="pt-testicle" cx="28" cy="108" rx="18" ry="22" />
+                                    <ellipse class="pt-testicle" cx="72" cy="108" rx="18" ry="22" />
+                                    <!-- Semen fill -->
+                                    <g clip-path="url(#pt-penis-clip-{{@index}})">
+                                        <rect class="pt-semen-fill" x="0" y="{{semenFillTop (semenPercent stats)}}" width="100" height="{{semenFillHeight (semenPercent stats)}}" />
+                                        <path class="pt-semen-surface" d="M20 {{semenFillTop (semenPercent stats)}} C35 {{add (semenFillTop (semenPercent stats)) 3}} 65 {{add (semenFillTop (semenPercent stats)) 3}} 80 {{semenFillTop (semenPercent stats)}}" />
+                                    </g>
+                                </svg>
+                                <div class="pt-semen-label">{{semenPercent stats}}%</div>
+                            </div>
+                            <div class="pt-cooldown-track">
+                                <div class="pt-cooldown-fill" style="width: {{divide (multiply (subtract stats.refractory_total stats.refractory_minutes) 100) stats.refractory_total}}%"></div>
+                            </div>
+                        </div>
+                        <div class="pt-bio-panel">
+                            <div class="pt-bio-title-row">
+                                <h4>Semen & Fertility</h4>
+                                {{#if (gt stats.refractory_minutes 0)}}
+                                    <span class="pt-risk-badge risk-med">Recovery</span>
+                                {{else}}
+                                    <span class="pt-risk-badge risk-low">Ready</span>
+                                {{/if}}
+                            </div>
+                            <div class="pt-bio-grid">
+                                <div class="pt-bio-row">
+                                    <span class="pt-bio-key">Volume</span>
+                                    <span class="pt-bio-value">
+                                        {{#if stats.semen_capacity_ml}}{{stats.semen_ml}} / {{stats.semen_capacity_ml}} ml{{else}}Unknown{{/if}}
+                                    </span>
+                                </div>
+                                <div class="pt-metric-bar"><div class="pt-metric-fill" style="width: {{semenPercent stats}}%"></div></div>
+                                <div class="pt-bio-row">
+                                    <span class="pt-bio-key">Sperm</span>
+                                    <span class="pt-bio-value">{{maleFertilityLabel stats}} {{#if (maleFertilityPercent stats)}}({{maleFertilityPercent stats}}%){{/if}}</span>
+                                </div>
+                                <div class="pt-metric-bar"><div class="pt-metric-fill pt-fertility-fill" style="width: {{maleFertilityPercent stats}}%"></div></div>
+                                <div class="pt-bio-row">
+                                    <span class="pt-bio-key">Cooldown</span>
+                                    <span class="pt-bio-value">
+                                        {{#if (gt stats.refractory_minutes 60)}}~{{divideRoundUp stats.refractory_minutes 60}} hours{{else if (gt stats.refractory_minutes 0)}}~{{stats.refractory_minutes}} minutes{{else}}Ready{{/if}}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {{/if}}
+
+                    {{#if (hasLactationTracking stats)}}
+                    <div class="pt-bio-zone">
                         <div class="pt-breast-vessel">
-                            <svg class="pt-breast-svg" viewBox="-4 4 108 118" aria-hidden="true" focusable="false">
+                            <svg class="pt-breast-svg" viewBox="0 0 100 120" aria-hidden="true" focusable="false">
                                 <defs>
+                                    <!-- Breast silhouette: anatomically scaled per character via
+                                         cup_size. Paths, anchor points, areola/nipple coords,
+                                         underbreast folds, cleavage and gloss are all
+                                         precomputed by the renderer (computeBreastGeometry). -->
                                     <clipPath id="pt-breast-clip-{{@index}}">
                                         <path d="{{breastGeometry.pathLeft}}" />
                                         <path d="{{breastGeometry.pathRight}}" />
                                     </clipPath>
-                                    <radialGradient id="pt-breast-aura-{{@index}}" cx="50%" cy="56%" r="54%">
-                                        <stop offset="0%" stop-color="#ff7aa8" stop-opacity="0.16" />
-                                        <stop offset="60%" stop-color="#a83264" stop-opacity="0.05" />
-                                        <stop offset="100%" stop-color="#000000" stop-opacity="0" />
-                                    </radialGradient>
-                                    <!-- 3D Spherical-Teardrop Breast Volume Shading (left & right offset key lights) -->
-                                    <radialGradient id="pt-breast-vol-l-{{@index}}" cx="38%" cy="30%" r="72%">
-                                        <stop offset="0%" stop-color="#e894b3" stop-opacity="0.72" />
-                                        <stop offset="36%" stop-color="#b44f79" stop-opacity="0.68" />
-                                        <stop offset="76%" stop-color="#621d3e" stop-opacity="0.82" />
-                                        <stop offset="100%" stop-color="#2b091c" stop-opacity="0.92" />
-                                    </radialGradient>
-                                    <radialGradient id="pt-breast-vol-r-{{@index}}" cx="32%" cy="30%" r="72%">
-                                        <stop offset="0%" stop-color="#e894b3" stop-opacity="0.72" />
-                                        <stop offset="36%" stop-color="#b44f79" stop-opacity="0.68" />
-                                        <stop offset="76%" stop-color="#621d3e" stop-opacity="0.82" />
-                                        <stop offset="100%" stop-color="#2b091c" stop-opacity="0.92" />
-                                    </radialGradient>
-                                    <!-- Warm creamy ivory-gold 3D milk reservoir -->
-                                    <linearGradient id="pt-milk-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0.12">
-                                        <stop offset="0%" stop-color="#f2dfb8" stop-opacity="0.90" />
-                                        <stop offset="28%" stop-color="#fffdf4" stop-opacity="0.96" />
-                                        <stop offset="52%" stop-color="#f8ebd0" stop-opacity="0.92" />
-                                        <stop offset="76%" stop-color="#fffcf0" stop-opacity="0.96" />
-                                        <stop offset="100%" stop-color="#e3cca0" stop-opacity="0.88" />
+                                    <linearGradient id="pt-breast-depth-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="#7a3a55" stop-opacity="0.45" />
+                                        <stop offset="100%" stop-color="#3a1528" stop-opacity="0.7" />
                                     </linearGradient>
-                                    <!-- Lower-pole gravitational crescent shadow (renders OVER milk fill for 3D depth) -->
-                                    <linearGradient id="pt-under-shade-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
-                                        <stop offset="0%" stop-color="#4e1330" stop-opacity="0" />
-                                        <stop offset="55%" stop-color="#3a0c24" stop-opacity="0.34" />
-                                        <stop offset="100%" stop-color="#180410" stop-opacity="0.62" />
-                                    </linearGradient>
-                                    <!-- Soft dome specular radial bloom -->
-                                    <radialGradient id="pt-breast-shade-{{@index}}" cx="40%" cy="35%" r="65%">
-                                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32" />
-                                        <stop offset="55%" stop-color="#ffeef5" stop-opacity="0.10" />
-                                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-                                    </radialGradient>
-                                    <!-- Soft 3D Areola gradient -->
-                                    <radialGradient id="pt-areola-grad-{{@index}}" cx="42%" cy="38%" r="62%">
-                                        <stop offset="0%" stop-color="#e8749b" stop-opacity="0.92" />
-                                        <stop offset="68%" stop-color="#b5406b" stop-opacity="0.82" />
-                                        <stop offset="100%" stop-color="#87264b" stop-opacity="0.18" />
-                                    </radialGradient>
-                                    <!-- Sculpted 3D Nipple gradient -->
-                                    <radialGradient id="pt-nipple-grad-{{@index}}" cx="34%" cy="30%" r="68%">
-                                        <stop offset="0%" stop-color="#ffd4e2" />
-                                        <stop offset="35%" stop-color="#e65383" />
-                                        <stop offset="80%" stop-color="#991d4a" />
-                                        <stop offset="100%" stop-color="#5e0d2c" />
+                                    <radialGradient id="pt-breast-shade-{{@index}}" cx="0.4" cy="0.35" r="0.65">
+                                        <stop offset="0%" stop-color="rgba(255,255,255,0.22)" />
+                                        <stop offset="100%" stop-color="rgba(255,255,255,0)" />
                                     </radialGradient>
                                 </defs>
 
-                                <!-- Ambient glow backdrop -->
-                                <ellipse cx="50" cy="64" rx="50" ry="50" fill="url(#pt-breast-aura-{{@index}})" />
+                                <!-- Inner cavity depth (gradient inside each teardrop) -->
+                                <path class="pt-breast-inner" style="fill:url(#pt-breast-depth-{{@index}})" d="{{breastGeometry.pathLeft}}" />
+                                <path class="pt-breast-inner" style="fill:url(#pt-breast-depth-{{@index}})" d="{{breastGeometry.pathRight}}" />
 
-                                <!-- Subtle Anatomical Upper Torso Silhouette (neck, shoulders, clavicles, ribcage waist) -->
-                                <path class="pt-torso-silhouette"
-                                      d="M 40 7 C 40 15 36 19 22 22 C 11 24.5 4 31 3 43 L 6 70 C 10 86 15 99 17 115 L 83 115 C 85 99 90 86 94 70 L 97 43 C 96 31 89 24.5 78 22 C 64 19 60 15 60 7" />
-                                <!-- Collarbone (clavicle) relief & sternal notch -->
-                                <path class="pt-torso-clavicle-shadow" d="M 16 26.8 Q 33 23.2 46.5 27.6 M 84 26.8 Q 67 23.2 53.5 27.6" />
-                                <path class="pt-torso-clavicle" d="M 16 25.8 Q 33 22.2 46.5 26.6 M 84 25.8 Q 67 22.2 53.5 26.6" />
-                                <path d="M 46.5 26.6 Q 50 29 53.5 26.6" fill="none" stroke="rgba(255,220,235,0.22)" stroke-width="1" stroke-linecap="round" />
+                                <!-- Milk fill (rises with breast_fullness_pct, clipped to both breasts) -->
+                                <g clip-path="url(#pt-breast-clip-{{@index}})">
+                                    <rect class="pt-milk-liquid" x="0" y="{{breastGeometry.fillTop}}" width="100" height="{{breastGeometry.fillHeight}}" />
+                                    <path class="pt-milk-surface" d="M 8 {{breastGeometry.fillTop}} C 28 {{breastGeometry.fillSurfaceMid}} 72 {{breastGeometry.fillSurfaceMid}} 92 {{breastGeometry.fillTop}}" />
+                                    <!-- Soft upper-curve gloss (clipped so it follows the breast shape) -->
+                                    <ellipse class="pt-breast-gloss" cx="{{breastGeometry.glossXLeft}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
+                                    <ellipse class="pt-breast-gloss" cx="{{breastGeometry.glossXRight}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
+                                </g>
 
-                                <!-- Inframammary cast shadows on ribcage beneath breasts -->
+                                <!-- Cleavage hint: a short shadow line in the narrow band where
+                                     the breasts touch. Length/position track the apex. -->
+                                <path class="pt-breast-cleavage" d="{{breastGeometry.cleavagePath}}" />
+
+                                <!-- Underbreast folds: faint creases at each breast's IMF.
+                                     Drift downward as cup size grows. -->
                                 <path class="pt-breast-fold" d="{{breastGeometry.foldLeftPath}}" />
                                 <path class="pt-breast-fold" d="{{breastGeometry.foldRightPath}}" />
 
-                                <!-- 3D Breast Volume Bases (interactive letdown trigger) -->
-                                <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.breastTip}}">
-                                    <path class="pt-breast-vol-layer" fill="url(#pt-breast-vol-l-{{@index}})" d="{{breastGeometry.pathLeft}}" />
-                                    <path class="pt-breast-vol-layer" fill="url(#pt-breast-vol-r-{{@index}})" d="{{breastGeometry.pathRight}}" />
-                                </g>
+                                <!-- Outlines on top of fill and folds -->
+                                <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" d="{{breastGeometry.pathLeft}}" />
+                                <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" d="{{breastGeometry.pathRight}}" />
 
-                                <!-- Clipped Interior: Mammary Duct Tree, Animated Letdown Flow, Milk Fill & Specular -->
-                                <g clip-path="url(#pt-breast-clip-{{@index}})" pointer-events="none">
-                                    <!-- Delicate branching lactiferous ducts + animated letdown flow shimmer -->
-                                    <path class="pt-breast-duct {{#if (or stats.lactating (gt stats.breast_fullness_pct 50))}}active{{/if}}" d="{{breastGeometry.ductLeftPath}}" />
-                                    <path class="pt-breast-duct {{#if (or stats.lactating (gt stats.breast_fullness_pct 50))}}active{{/if}}" d="{{breastGeometry.ductRightPath}}" />
-                                    <path class="pt-breast-duct-flow" d="{{breastGeometry.ductLeftPath}}" />
-                                    <path class="pt-breast-duct-flow" d="{{breastGeometry.ductRightPath}}" />
+                                <!-- Areola: broader, softer disk centred on each breast's
+                                     apex. Position and radius scale with cup. -->
+                                <circle class="pt-areola {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.areolaR}}" />
+                                <circle class="pt-areola {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.areolaR}}" />
 
-                                    <!-- Milk Fill -->
-                                    <rect class="pt-milk-liquid" fill="url(#pt-milk-grad-{{@index}})" x="0" y="{{breastGeometry.fillTop}}" width="100" height="{{breastGeometry.fillHeight}}" />
-                                    {{#if (gt stats.breast_fullness_pct 0)}}
-                                    <!-- Curved 3D Milk Meniscus + Glint -->
-                                    <g class="pt-meniscus-slosh">
-                                        <ellipse cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.fillTop}}" rx="26" ry="2.6" fill="rgba(255,255,245,0.78)" />
-                                        <ellipse cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.fillTop}}" rx="26" ry="2.6" fill="rgba(255,255,245,0.78)" />
-                                        <path d="M 8 {{breastGeometry.fillTop}} C 28 {{breastGeometry.fillSurfaceMid}} 72 {{breastGeometry.fillSurfaceMid}} 92 {{breastGeometry.fillTop}}"
-                                              fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="1.4" stroke-linecap="round" />
-                                    </g>
-                                    {{/if}}
-
-                                    <!-- Translucent Lower-Pole Gravitational Shadow (keeps 3D volume even at 100% milk!) -->
-                                    <path fill="url(#pt-under-shade-{{@index}})" d="{{breastGeometry.underShadeLeftPath}}" />
-                                    <path fill="url(#pt-under-shade-{{@index}})" d="{{breastGeometry.underShadeRightPath}}" />
-
-                                    <!-- Soft Upper-Dome Gloss & Curved Glass Specular Sheen -->
-                                    <ellipse class="pt-breast-gloss" cx="{{breastGeometry.glossXLeft}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
-                                    <ellipse class="pt-breast-gloss" cx="{{breastGeometry.glossXRight}}" cy="{{breastGeometry.glossY}}" rx="{{breastGeometry.glossRX}}" ry="{{breastGeometry.glossRY}}" fill="url(#pt-breast-shade-{{@index}})" />
-                                    <path class="pt-breast-specular" d="{{breastGeometry.specularLeftPath}}" />
-                                    <path class="pt-breast-specular" d="{{breastGeometry.specularRightPath}}" />
-                                </g>
-
-                                <!-- Sculpted Medial Cleavage Shadow -->
-                                <path class="pt-breast-cleavage" pointer-events="none" d="{{breastGeometry.cleavagePath}}" />
-
-                                <!-- Natural Anatomical Contour Outlines (open upper slope, luminous outer/lower/cleavage curves) -->
-                                <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" pointer-events="none" d="{{breastGeometry.contourLeftPath}}" />
-                                <path class="pt-breast-outline {{#if stats.lactating}}lactating{{/if}}" pointer-events="none" d="{{breastGeometry.contourRightPath}}" />
-
-                                <!-- 3D Areola Disks + Sculpted Nipple Domes (click triggers letdown + Womb oxytocin reflex) -->
-                                <g data-pt-action="pulse-breast" data-pt-tip="{{physiology.nippleTip}}">
-                                    <circle class="pt-areola {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.areolaR}}" fill="url(#pt-areola-grad-{{@index}})" />
-                                    <circle class="pt-areola {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.areolaR}}" fill="url(#pt-areola-grad-{{@index}})" />
-                                    <ellipse cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.nippleShadowY}}" rx="{{breastGeometry.nippleR}}" ry="1.8" fill="rgba(22,4,14,0.48)" />
-                                    <ellipse cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.nippleShadowY}}" rx="{{breastGeometry.nippleR}}" ry="1.8" fill="rgba(22,4,14,0.48)" />
-                                    <circle class="pt-nipple {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.nippleR}}" fill="url(#pt-nipple-grad-{{@index}})" />
-                                    <circle class="pt-nipple {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.nippleR}}" fill="url(#pt-nipple-grad-{{@index}})" />
-                                    <circle cx="{{breastGeometry.nippleHighlightXLeft}}" cy="{{breastGeometry.nippleHighlightY}}" r="0.95" fill="rgba(255,248,252,0.82)" />
-                                    <circle cx="{{breastGeometry.nippleHighlightXRight}}" cy="{{breastGeometry.nippleHighlightY}}" r="0.95" fill="rgba(255,248,252,0.82)" />
-                                </g>
-                                <!-- Haptic ripple rings on nipple stimulation / oxytocin coupling -->
-                                <circle class="pt-haptic-ring pt-haptic-ring-breast pt-haptic-ring-oxytocin" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="7" />
-                                <circle class="pt-haptic-ring pt-haptic-ring-breast pt-haptic-ring-oxytocin" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="7" />
-
-                                {{#if (and stats.lactating (gt stats.breast_fullness_pct 15))}}
-                                <!-- Animated Glistening Milk Droplets when actively lactating -->
-                                <g class="pt-milk-drip">
-                                    <path d="M {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} C {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 3.2}} {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{add breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 5.6}} {{add breastGeometry.apexXLeft 1}} {{add breastGeometry.milkDropY 6.4}} {{breastGeometry.apexXLeft}} {{add breastGeometry.milkDropY 6.4}} C {{subtract breastGeometry.apexXLeft 1}} {{add breastGeometry.milkDropY 6.4}} {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 5.6}} {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{subtract breastGeometry.apexXLeft 1.9}} {{add breastGeometry.milkDropY 3.2}} {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} {{breastGeometry.apexXLeft}} {{breastGeometry.milkDropY}} Z" fill="rgba(255,252,238,0.95)" />
-                                </g>
-                                <g class="pt-milk-drip" style="animation-delay: 1.1s;">
-                                    <path d="M {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} C {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 3.2}} {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{add breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 5.6}} {{add breastGeometry.apexXRight 1}} {{add breastGeometry.milkDropY 6.4}} {{breastGeometry.apexXRight}} {{add breastGeometry.milkDropY 6.4}} C {{subtract breastGeometry.apexXRight 1}} {{add breastGeometry.milkDropY 6.4}} {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 5.6}} {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 4.5}} C {{subtract breastGeometry.apexXRight 1.9}} {{add breastGeometry.milkDropY 3.2}} {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} {{breastGeometry.apexXRight}} {{breastGeometry.milkDropY}} Z" fill="rgba(255,252,238,0.95)" />
-                                </g>
-                                {{/if}}
+                                <!-- Nipple: small, deeper colour, scales gently when sensitivity > 60. -->
+                                <circle class="pt-nipple {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXLeft}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.nippleR}}" />
+                                <circle class="pt-nipple {{#if (gt stats.nipple_sensitivity_pct 60)}}engorged{{/if}}" cx="{{breastGeometry.apexXRight}}" cy="{{breastGeometry.areolaY}}" r="{{breastGeometry.nippleR}}" />
                             </svg>
                         </div>
                         <div class="pt-bio-panel">
@@ -6005,723 +5179,60 @@ var pulse_thread_tracker_default = {
                     </div>
                     {{/if}}
 
-                {{#if (hasFertilityTracking stats)}}
-                <!-- WOMB, OVARIES, CERVIX & VAGINAL CANAL -->
-                <div class="pt-bio-zone pt-zone-womb {{#if physiology.isOvulating}}is-ovulating{{/if}} {{#if physiology.isFertileMucus}}is-fertile{{/if}} {{#if physiology.isVagPenetrated}}is-penetrated{{/if}} {{#if physiology.isCervixKissed}}is-cervix-kissed{{/if}} {{#if physiology.isWombBreached}}is-breaching{{/if}} {{#if physiology.evtWombFillSurge}}evt-fill-surge{{/if}} {{#if physiology.evtVagThrustIn}}evt-thrust-in{{/if}} {{#if physiology.evtConceivedNow}}evt-conceived-now{{/if}}">
-                        <div class="pt-part-hud" aria-hidden="true"></div>
-                        <div class="pt-womb-vessel" style="--cycle-accent: {{#if (eq (cycleStage stats) "ovulation")}}var(--cy-ovu){{else if (eq (cycleStage stats) "menstruation")}}var(--cy-men){{else if (eq (cycleStage stats) "follicular")}}var(--cy-fol){{else if (eq (cycleStage stats) "luteal")}}var(--cy-lut){{else}}var(--cy-preg){{/if}}; --delta-fill-y: {{physiology.wombFillDeltaY}}px; --delta-thrust-y: {{physiology.vagThrustDeltaY}}px;">
-                            <svg class="pt-womb-svg" viewBox="-8 -4 116 172" aria-hidden="true" focusable="false">
-                                <defs>
-                                    <clipPath id="pt-womb-clip-{{@index}}">
-                                        <path d="M 50 24 C 62 24 72 34 72 46 C 72 57 66 66 58 74 C 54 78 52 83 50 88 C 48 83 46 78 42 74 C 34 66 28 57 28 46 C 28 34 38 24 50 24 Z" />
-                                    </clipPath>
-                                    <clipPath id="pt-vag-clip-{{@index}}">
-                                        <path d="M 42 96 C 37 112 35 126 37 138 C 38.5 146 42 150 45 152.5 C 48 154.5 52 154.5 55 152.5 C 58 150 61.5 146 63 138 C 65 126 63 112 58 96 C 55.5 100 44.5 100 42 96 Z" />
-                                    </clipPath>
-                                    <clipPath id="pt-vag-shaft-clip-{{@index}}">
-                                        <rect x="20" y="20" width="60" height="141" />
-                                    </clipPath>
-                                    <!-- Ambient subsurface glow -->
-                                    <radialGradient id="pt-womb-aura-{{@index}}" cx="50%" cy="46%" r="54%">
-                                        <stop offset="0%" stop-color="#ff6b9d" stop-opacity="0.18" />
-                                        <stop offset="55%" stop-color="#a83264" stop-opacity="0.06" />
-                                        <stop offset="100%" stop-color="#000000" stop-opacity="0" />
-                                    </radialGradient>
-                                    <!-- 3D Myometrium outer wall -->
-                                    <radialGradient id="pt-womb-wall-grad-{{@index}}" cx="34%" cy="26%" r="72%">
-                                        <stop offset="0%" stop-color="#d4688f" />
-                                        <stop offset="38%" stop-color="#8f3056" />
-                                        <stop offset="76%" stop-color="#4e162f" />
-                                        <stop offset="100%" stop-color="#290918" />
-                                    </radialGradient>
-                                    <!-- Recessed endometrial cavity -->
-                                    <radialGradient id="pt-womb-cav-{{@index}}" cx="50%" cy="46%" r="58%">
-                                        <stop offset="0%" stop-color="#691c3e" />
-                                        <stop offset="55%" stop-color="#3c0e24" />
-                                        <stop offset="100%" stop-color="#17040e" />
-                                    </radialGradient>
-                                    <!-- Pearlescent 3D womb semen fill -->
-                                    <linearGradient id="pt-womb-semen-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0.15">
-                                        <stop offset="0%" stop-color="#d9cbe0" stop-opacity="0.92" />
-                                        <stop offset="28%" stop-color="#ffffff" stop-opacity="0.97" />
-                                        <stop offset="62%" stop-color="#f7eef8" stop-opacity="0.93" />
-                                        <stop offset="100%" stop-color="#c4b0cf" stop-opacity="0.88" />
-                                    </linearGradient>
-                                    <!-- Ovary pearl sphere -->
-                                    <radialGradient id="pt-ovary-grad-{{@index}}" cx="34%" cy="30%" r="68%">
-                                        <stop offset="0%" stop-color="#fff4f9" />
-                                        <stop offset="35%" stop-color="#f6a8c8" />
-                                        <stop offset="76%" stop-color="#a8416e" />
-                                        <stop offset="100%" stop-color="#581837" />
-                                    </radialGradient>
-                                    <!-- Vaginal wall & recessed tunnel -->
-                                    <linearGradient id="pt-vag-wall-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#a63c67" />
-                                        <stop offset="22%" stop-color="#c95d87" />
-                                        <stop offset="52%" stop-color="#762245" />
-                                        <stop offset="86%" stop-color="#47122a" />
-                                        <stop offset="100%" stop-color="#2c0919" />
-                                    </linearGradient>
-                                    <linearGradient id="pt-vag-tunnel-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#5a1838" />
-                                        <stop offset="24%" stop-color="#350b21" />
-                                        <stop offset="50%" stop-color="#190410" />
-                                        <stop offset="76%" stop-color="#350b21" />
-                                        <stop offset="100%" stop-color="#541634" />
-                                    </linearGradient>
-                                    <radialGradient id="pt-labia-grad-{{@index}}" cx="35%" cy="32%" r="70%">
-                                        <stop offset="0%" stop-color="#df7ca2" />
-                                        <stop offset="55%" stop-color="#9c3861" />
-                                        <stop offset="100%" stop-color="#4c142d" />
-                                    </radialGradient>
-                                    <!-- Cervical collar 3D torus -->
-                                    <radialGradient id="pt-cervix-grad-{{@index}}" cx="36%" cy="30%" r="68%">
-                                        <stop offset="0%" stop-color="#f5a4c2" />
-                                        <stop offset="42%" stop-color="#b84b76" />
-                                        <stop offset="82%" stop-color="#641d3c" />
-                                        <stop offset="100%" stop-color="#360c1f" />
-                                    </radialGradient>
-                                    <!-- Embryo seed pearl -->
-                                    <radialGradient id="pt-seed-grad-{{@index}}" cx="35%" cy="32%" r="65%">
-                                        <stop offset="0%" stop-color="#ffffff" />
-                                        <stop offset="35%" stop-color="#ffe799" />
-                                        <stop offset="75%" stop-color="#f6b93b" />
-                                        <stop offset="100%" stop-color="#c47412" />
-                                    </radialGradient>
-                                    <!-- Penetrating 3D phallus shading -->
-                                    <linearGradient id="pt-shaft-skin-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#c98569" />
-                                        <stop offset="24%" stop-color="#fbd9c2" />
-                                        <stop offset="48%" stop-color="#eeb596" />
-                                        <stop offset="78%" stop-color="#c98265" />
-                                        <stop offset="100%" stop-color="#874837" />
-                                    </linearGradient>
-                                    <radialGradient id="pt-glans-skin-{{@index}}" cx="36%" cy="30%" r="68%">
-                                        <stop offset="0%" stop-color="#ffd9db" />
-                                        <stop offset="34%" stop-color="#eb8f9a" />
-                                        <stop offset="74%" stop-color="#b84c60" />
-                                        <stop offset="100%" stop-color="#762336" />
-                                    </radialGradient>
-                                    <linearGradient id="pt-corona-skin-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#9e3b50" />
-                                        <stop offset="28%" stop-color="#f7b2bc" />
-                                        <stop offset="56%" stop-color="#d46b7f" />
-                                        <stop offset="100%" stop-color="#782436" />
-                                    </linearGradient>
-                                    <linearGradient id="pt-leak-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#e5d9eb" stop-opacity="0.72" />
-                                        <stop offset="40%" stop-color="#ffffff" stop-opacity="0.92" />
-                                        <stop offset="100%" stop-color="#c8b6d4" stop-opacity="0.68" />
-                                    </linearGradient>
-                                </defs>
-
-                                <!-- Stage ambient glow & floor shadow -->
-                                <ellipse cx="50" cy="84" rx="54" ry="74" fill="url(#pt-womb-aura-{{@index}})" />
-                                <ellipse cx="50" cy="161" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
-
-                                <!-- Ovarian ligaments -->
-                                <path d="M 24 41 Q 17 39 12 34 M 76 41 Q 83 39 88 34" fill="none" stroke="rgba(220,140,175,0.28)" stroke-width="1.3" stroke-linecap="round" />
-
-                                <!-- Fallopian tubes: 3-pass tubular shading + animated ovum travel trail -->
-                                <g data-pt-action="pulse-ovary" data-pt-tip="{{physiology.ovaryTip}}">
-                                    <path class="pt-womb-tube-wall" d="M 32 32 C 25 22 14 14 4 21 C -1 25 0 32 5 35" />
-                                    <path class="pt-womb-tube-core" d="M 32 32 C 25 22 14 14 4 21 C -1 25 0 32 5 35" />
-                                    <path class="pt-womb-tube-gloss" d="M 30 30 C 24 21 14 14.5 5.5 20" />
-                                    <path class="pt-ovum-trail" d="M 5 35 C 0 32 -1 25 4 21 C 14 14 25 22 36 36" />
-
-                                    <path class="pt-womb-tube-wall" d="M 68 32 C 75 22 86 14 96 21 C 101 25 100 32 95 35" />
-                                    <path class="pt-womb-tube-core" d="M 68 32 C 75 22 86 14 96 21 C 101 25 100 32 95 35" />
-                                    <path class="pt-womb-tube-gloss" d="M 70 30 C 76 21 86 14.5 94.5 20" />
-                                    <path class="pt-ovum-trail" style="animation-delay: 1.5s;" d="M 95 35 C 100 32 101 25 96 21 C 86 14 75 22 64 36" />
-
-                                    <!-- Fimbriae fronds cradling each ovary -->
-                                    <path class="pt-womb-fimbria" d="M 4 33 L 1 39 M 6 35 L 5 41 M 9 35 L 11 40 M 96 33 L 99 39 M 94 35 L 95 41 M 91 35 L 89 40" />
-
-                                    <!-- Left Ovary -->
-                                    <ellipse class="pt-womb-ovary-halo {{#if (or (isConceived stats) physiology.isOvulating)}}pulse{{/if}}" cx="9.5" cy="36" rx="7" ry="5" transform="rotate(-18 9.5 36)" />
-                                    <g class="pt-womb-ovary {{#if (or (isConceived stats) physiology.isOvulating)}}pulse{{/if}}">
-                                        <ellipse cx="9.5" cy="36" rx="6.6" ry="4.7" transform="rotate(-18 9.5 36)" fill="url(#pt-ovary-grad-{{@index}})" />
-                                        <circle cx="8" cy="35.5" r="1.2" fill="rgba(255,245,250,0.48)" stroke="none" />
-                                        <circle cx="11.2" cy="37.2" r="0.95" fill="rgba(255,235,245,0.42)" stroke="none" />
-                                        <ellipse cx="7.4" cy="34.2" rx="2.1" ry="0.9" transform="rotate(-24 7.4 34.2)" fill="rgba(255,255,255,0.58)" stroke="none" />
-                                    </g>
-
-                                    <!-- Right Ovary -->
-                                    <ellipse class="pt-womb-ovary-halo {{#if (or (isConceived stats) physiology.isOvulating)}}pulse{{/if}}" cx="90.5" cy="36" rx="7" ry="5" transform="rotate(18 90.5 36)" />
-                                    <g class="pt-womb-ovary {{#if (or (isConceived stats) physiology.isOvulating)}}pulse{{/if}}">
-                                        <ellipse cx="90.5" cy="36" rx="6.6" ry="4.7" transform="rotate(18 90.5 36)" fill="url(#pt-ovary-grad-{{@index}})" />
-                                        <circle cx="91.8" cy="35.5" r="1.2" fill="rgba(255,245,250,0.48)" stroke="none" />
-                                        <circle cx="88.6" cy="37.2" r="0.95" fill="rgba(255,235,245,0.42)" stroke="none" />
-                                        <ellipse cx="89.2" cy="34.2" rx="2.1" ry="0.9" transform="rotate(12 89.2 34.2)" fill="rgba(255,255,255,0.58)" stroke="none" />
-                                    </g>
-                                </g>
-                                <circle class="pt-haptic-ring pt-haptic-ring-ovary" cx="9.5" cy="36" r="8" />
-                                <circle class="pt-haptic-ring pt-haptic-ring-ovary" cx="90.5" cy="36" r="8" />
-
-                                <!-- Thick 3D Myometrium outer shell & Endometrial Cavity -->
-                                <g data-pt-action="pulse-cervix" data-pt-tip="{{physiology.wombTip}}">
-                                    <path class="pt-womb-wall" fill="url(#pt-womb-wall-grad-{{@index}})"
-                                          d="M 50 18 C 66 18 78 30 78 46 C 78 60 70 70 61 80 C 57 84 55 88 54 92 L 46 92 C 45 88 43 84 39 80 C 30 70 22 60 22 46 C 22 30 34 18 50 18 Z" />
-                                    <path class="pt-womb-rim-highlight" d="M 27 42 C 27.5 30 36 22 48 21.5" />
-                                    <path d="M 73 46 C 72.5 56 67 65 60 73" fill="none" stroke="rgba(255,190,220,0.16)" stroke-width="1.2" stroke-linecap="round" />
-                                    <path class="pt-womb-inner" fill="url(#pt-womb-cav-{{@index}})"
-                                          d="M 50 24 C 62 24 72 34 72 46 C 72 57 66 66 58 74 C 54 78 52 83 50 88 C 48 83 46 78 42 74 C 34 66 28 57 28 46 C 28 34 38 24 50 24 Z" />
-                                    <path class="pt-womb-endometrium-bevel"
-                                          d="M 50 25.5 C 61 25.5 70.3 34.8 70.3 46 C 70.3 56.2 64.6 64.8 57 72.6" />
-                                    <path d="M 35 42 Q 50 47 65 42 M 34 54 Q 50 59 66 54 M 40 66 Q 50 70 60 66"
-                                          fill="none" stroke="rgba(255,175,210,0.10)" stroke-width="1" stroke-linecap="round" />
-                                </g>
-
-                                <!-- Thick 3D Vaginal Outer Wall, Cylindrical Lumen & Peristaltic Rugae (click triggers clench wave) -->
-                                <g data-pt-action="clench-vag" data-pt-tip="{{physiology.vagTip}}">
-                                    <path class="pt-vag-wall" fill="url(#pt-vag-wall-grad-{{@index}})"
-                                          d="M 38.5 94 C 33 111 31 126 33.2 139.5 C 35 149 39.5 154 44.2 156.5 C 47.8 158.4 52.2 158.4 55.8 156.5 C 60.5 154 65 149 66.8 139.5 C 69 126 67 111 61.5 94 Z" />
-                                    <path d="M 36.2 114 C 34.4 126 35.4 137 38.2 146" fill="none" stroke="rgba(255,220,235,0.22)" stroke-width="1.2" stroke-linecap="round" />
-                                    <path class="pt-vag-inner" fill="url(#pt-vag-tunnel-{{@index}})"
-                                          d="M 42 96 C 37 112 35 126 37 138 C 38.5 146 42 150 45 152.5 C 48 154.5 52 154.5 55 152.5 C 58 150 61.5 146 63 138 C 65 126 63 112 58 96 C 55.5 100 44.5 100 42 96 Z" />
-                                    <!-- Warm capillary flush inside canal during ovulation/arousal/penetration -->
-                                    <path class="pt-canal-flush" fill="rgba(255,105,155,0.26)"
-                                          d="M 42 96 C 37 112 35 126 37 138 C 38.5 146 42 150 45 152.5 C 48 154.5 52 154.5 55 152.5 C 58 150 61.5 146 63 138 C 65 126 63 112 58 96 C 55.5 100 44.5 100 42 96 Z" />
-
-                                    <!-- Staggered Peristaltic Vaginal Rugae Bands (5 -> 1 traveling wave) -->
-                                    <g class="pt-ruga-band pt-ruga-1">
-                                        <path class="pt-rugae-shadow" d="M 38.8 108 Q 50 113.5 61.2 108" />
-                                        <path class="pt-rugae-light" d="M 39.2 106.8 Q 50 112 60.8 106.8" />
-                                    </g>
-                                    <g class="pt-ruga-band pt-ruga-2">
-                                        <path class="pt-rugae-shadow" d="M 37 118 Q 50 124 63 118" />
-                                        <path class="pt-rugae-light" d="M 37.4 116.8 Q 50 122.6 62.6 116.8" />
-                                    </g>
-                                    <g class="pt-ruga-band pt-ruga-3">
-                                        <path class="pt-rugae-shadow" d="M 36.4 128 Q 50 134 63.6 128" />
-                                        <path class="pt-rugae-light" d="M 36.8 126.8 Q 50 132.6 63.2 126.8" />
-                                    </g>
-                                    <g class="pt-ruga-band pt-ruga-4">
-                                        <path class="pt-rugae-shadow" d="M 37.5 138 Q 50 143.5 62.5 138" />
-                                        <path class="pt-rugae-light" d="M 37.9 136.8 Q 50 142.2 62.1 136.8" />
-                                    </g>
-                                    <g class="pt-ruga-band pt-ruga-5">
-                                        <path class="pt-rugae-shadow" d="M 40.2 146.5 Q 50 150.5 59.8 146.5" />
-                                        <path class="pt-rugae-light" d="M 40.6 145.4 Q 50 149.2 59.4 145.4" />
-                                    </g>
-
-                                    <!-- Shimmering Fertile Cervical Mucus Strands (active during ovulation / high receptivity) -->
-                                    <path class="pt-fertile-mucus" d="M 47.5 96 C 46 112 48.5 128 47.5 150" />
-                                    <path class="pt-fertile-mucus" style="animation-delay: 1.1s;" d="M 52.5 96 C 54 114 51.2 130 52.5 150" />
-
-                                    <!-- Deep Fornix Pockets -->
-                                    <path class="pt-fornix" d="M 37.5 96.5 Q 42 102.2 47.5 100.5 M 62.5 96.5 Q 58 102.2 52.5 100.5" />
-                                    <path class="pt-fornix-rim" d="M 38.2 95.5 Q 42 100.5 47 99.2 M 61.8 95.5 Q 58 100.5 53 99.2" />
-
-                                    <!-- Plush 3D Labial / Introitus Cushions (flex around shaft on penetration/clench) -->
-                                    <g class="pt-labia-left">
-                                        <path class="pt-labia-cushion" fill="url(#pt-labia-grad-{{@index}})"
-                                              d="M 41 151.5 C 37.5 154 38.5 158.8 44.5 159.4 C 47.2 159.6 49 158.2 49.4 156.2 C 46.8 155.8 43.8 154 41 151.5 Z" />
-                                        <path d="M 41 154.6 C 43 156.6 45.6 157.4 47.6 157.4" fill="none" stroke="rgba(255,235,244,0.34)" stroke-width="0.9" stroke-linecap="round" />
-                                    </g>
-                                    <g class="pt-labia-right">
-                                        <path class="pt-labia-cushion" fill="url(#pt-labia-grad-{{@index}})"
-                                              d="M 59 151.5 C 62.5 154 61.5 158.8 55.5 159.4 C 52.8 159.6 51 158.2 50.6 156.2 C 53.2 155.8 56.2 154 59 151.5 Z" />
-                                        <path d="M 59 154.6 C 57 156.6 54.4 157.4 52.4 157.4" fill="none" stroke="rgba(255,235,244,0.34)" stroke-width="0.9" stroke-linecap="round" />
-                                    </g>
-                                </g>
-
-                                {{#if (and (eq (cervixState stats) "split") (gt stats.womb_fullness_pct 0))}}
-                                <!-- Split cervix: creamy leak pooling & rivulets down the canal -->
-                                <g clip-path="url(#pt-vag-clip-{{@index}})" pointer-events="none">
-                                    <rect class="pt-canal-leak" fill="url(#pt-leak-grad-{{@index}})" x="0" y="{{subtract 152 (divide (multiply (clampPercent stats.womb_fullness_pct) 52) 100)}}" width="100" height="62" />
-                                    <path d="M 46 98 C 45 112 48 122 46 136 M 53 99 C 54 115 51 128 53 144"
-                                          fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.6" stroke-linecap="round" />
-                                    <ellipse cx="50" cy="{{subtract 152 (divide (multiply (clampPercent stats.womb_fullness_pct) 52) 100)}}" rx="15" ry="2.6" fill="rgba(255,255,255,0.82)" />
-                                </g>
-                                <!-- Animated glistening pearl teardrop -->
-                                <g class="pt-canal-drip" pointer-events="none">
-                                    <path d="M 50 156 C 50 156 52.4 160 52.4 161.6 C 52.4 163 51.3 164 50 164 C 48.7 164 47.6 163 47.6 161.6 C 47.6 160 50 156 50 156 Z" fill="rgba(255,255,255,0.94)" />
-                                    <circle cx="49.2" cy="161" r="0.65" fill="#ffffff" />
-                                </g>
-                                {{/if}}
-
-                                <!-- Pearlescent 3D Womb Fluid + Turn-Delta Rise + Sloshing Meniscus + Floating Bubbles -->
-                                <g clip-path="url(#pt-womb-clip-{{@index}})" pointer-events="none">
-                                    <g class="pt-fluid-surge-group">
-                                        <rect class="pt-womb-liquid" fill="url(#pt-womb-semen-grad-{{@index}})" x="0" y="{{wombFillTop stats.womb_fullness_pct}}" width="100" height="{{wombFillHeight stats.womb_fullness_pct}}" />
-                                        {{#if (gt stats.womb_fullness_pct 0)}}
-                                        <g class="pt-meniscus-slosh">
-                                            <ellipse class="pt-meniscus-top" cx="50" cy="{{wombFillTop stats.womb_fullness_pct}}" rx="24" ry="3.2" />
-                                            <path class="pt-meniscus-glint" d="M 36 {{subtract (wombFillTop stats.womb_fullness_pct) 0.4}} Q 46 {{add (wombFillTop stats.womb_fullness_pct) 1.5}} 56 {{subtract (wombFillTop stats.womb_fullness_pct) 0.2}}" />
-                                        </g>
-                                        <circle class="pt-fluid-bubble" cx="43" cy="{{add (wombFillTop stats.womb_fullness_pct) 7}}" r="1.2" fill="rgba(255,255,255,0.62)" />
-                                        <circle class="pt-fluid-bubble" style="animation-delay: 1.1s;" cx="56" cy="{{add (wombFillTop stats.womb_fullness_pct) 11}}" r="0.9" fill="rgba(255,255,255,0.52)" />
-                                        <circle class="pt-fluid-bubble" style="animation-delay: 2.2s;" cx="49" cy="{{add (wombFillTop stats.womb_fullness_pct) 15}}" r="1.4" fill="rgba(255,255,255,0.45)" />
-                                        {{/if}}
-                                    </g>
-                                    <!-- Subtle inner cavity shadow along right edge so liquid looks cylindrical -->
-                                    <rect x="61" y="22" width="14" height="70" fill="rgba(35,8,24,0.22)" />
-                                    <rect x="28" y="22" width="6" height="70" fill="rgba(255,255,255,0.10)" />
-                                </g>
-
-                                {{#if (or stats.preg (eq (cycleStage stats) "pregnancy"))}}
-                                <!-- Glowing 3D Amniotic Sac & Seed inside womb -->
-                                <circle class="pt-womb-seed-halo" cx="50" cy="54" r="9.5" />
-                                <circle cx="50" cy="54" r="6.5" fill="rgba(255,232,160,0.16)" stroke="rgba(255,240,190,0.55)" stroke-width="0.7" />
-                                <circle class="pt-womb-seed" cx="50" cy="54" r="4.1" fill="url(#pt-seed-grad-{{@index}})" />
-                                <ellipse cx="48.5" cy="52.4" rx="1.3" ry="0.8" transform="rotate(-25 48.5 52.4)" fill="rgba(255,255,255,0.85)" />
-                                {{/if}}
-
-                                <!-- X-Ray diagnostic axis & pelvic nerve telemetry lines -->
-                                <g class="pt-xray-layer">
-                                    <line x1="50" y1="18" x2="50" y2="156" stroke="rgba(126,232,255,0.34)" stroke-width="0.7" stroke-dasharray="2 3" />
-                                    <line x1="26" y1="90" x2="74" y2="90" stroke="rgba(126,232,255,0.42)" stroke-width="0.7" stroke-dasharray="2 2" />
-                                </g>
-
-                                <!-- 3D Cervical Torus Collar + Recessed Os Aperture (click triggers spasm + Breast oxytocin reflex) -->
-                                <g class="pt-cervix {{cervixOsClass stats}}" data-pt-action="pulse-cervix" data-pt-tip="{{physiology.cervixTip}}">
-                                    <ellipse cx="50" cy="94" rx="12" ry="5.5" fill="rgba(10,2,8,0.55)" />
-                                    <ellipse class="pt-cervix-collar" cx="50" cy="90" rx="12.2" ry="8.2" fill="url(#pt-cervix-grad-{{@index}})" />
-                                    <path d="M 41 86.2 Q 50 82.6 59 86.2" fill="none" stroke="rgba(255,238,246,0.48)" stroke-width="1.35" stroke-linecap="round" />
-                                    <circle class="pt-cervix-os" cx="50" cy="90.2" r="{{cervixOsR stats}}" />
-                                    {{#if (eq (cervixState stats) "split")}}
-                                    <path class="pt-cervix-tear" d="M 40.5 86 L 44.2 89.8 L 40 92.2 L 43.8 95.4 M 59.5 86 L 55.8 89.8 L 60 92.2 L 56.2 95.4" />
-                                    {{/if}}
-                                </g>
-
-                                {{#if (gt stats.vag_depth_pct 0)}}
-                                <!-- Sculpted 3D Penetrating Phallus (turn-delta thrust-in + subtle micro-bob) -->
-                                <g clip-path="url(#pt-vag-shaft-clip-{{@index}})" data-pt-action="clench-vag" data-pt-tip="{{physiology.vagTip}}">
-                                    <g transform="translate(0, {{vagShaftTopY stats}})">
-                                        <g class="pt-vag-shaft-motion">
-                                            <path d="M 52 10 C 60 11 60.5 22 59.5 148 L 44 148 C 43 22 44 11 52 10 Z" fill="rgba(8,1,6,0.42)" />
-                                            <path class="pt-shaft-body" fill="url(#pt-shaft-skin-{{@index}})"
-                                                  d="M 43.2 13 C 42.4 36 42.2 76 42.6 150 L 57.4 150 C 57.8 76 57.6 36 56.8 13 Z" />
-                                            <path d="M 46.2 16 L 45.8 145" fill="none" stroke="rgba(255,244,236,0.42)" stroke-width="2.1" stroke-linecap="round" />
-                                            <path class="pt-shaft-vein" d="M 52.8 19 C 54.6 34 51.2 49 53.5 67 C 55 82 51.8 98 53.6 122" />
-                                            <path class="pt-shaft-vein-gloss" d="M 52.2 19 C 54 34 50.6 49 52.9 67 C 54.4 82 51.2 98 53 122" />
-                                            <path class="pt-shaft-sulcus" d="M 42.4 13.6 Q 50 17.8 57.6 13.6" />
-                                            <path fill="url(#pt-corona-skin-{{@index}})" stroke="rgba(90,26,38,0.48)" stroke-width="0.6"
-                                                  d="M 41.2 11.4 C 41.2 14.8 45.2 16.4 50 16.4 C 54.8 16.4 58.8 14.8 58.8 11.4 C 58.8 9.2 55 8.2 50 8.2 C 45 8.2 41.2 9.2 41.2 11.4 Z" />
-                                            <path class="pt-shaft-glans" fill="url(#pt-glans-skin-{{@index}})"
-                                                  d="M 50 0 C 55.6 0 58.8 5.2 58.4 11.2 C 58.1 13.8 54.6 15.2 50 15.2 C 45.4 15.2 41.9 13.8 41.6 11.2 C 41.2 5.2 44.4 0 50 0 Z" />
-                                            <path d="M 44.8 4.4 C 45.8 2.2 48.2 1.6 49.4 2.4 C 47.4 4.2 46.2 7.2 45.6 10.2 C 44.2 9.4 44.1 6.4 44.8 4.4 Z" fill="rgba(255,248,250,0.58)" />
-                                            <path d="M 43.2 12.2 Q 49.5 14.5 55.6 12.4" fill="none" stroke="rgba(255,235,240,0.45)" stroke-width="0.85" stroke-linecap="round" />
-                                            <path class="pt-shaft-meatus" d="M 50 1.4 L 50 4.3" />
-                                        </g>
-                                    </g>
-                                </g>
-                                {{#if (gt stats.vag_depth_pct 100)}}
-                                {{#if (gt stats.womb_fullness_pct 0)}}
-                                <!-- Translucent womb fluid sheen over glans tip during deep breach -->
-                                <g clip-path="url(#pt-womb-clip-{{@index}})" pointer-events="none">
-                                    <g class="pt-fluid-surge-group">
-                                        <rect class="pt-womb-liquid" fill="url(#pt-womb-semen-grad-{{@index}})" opacity="0.34" x="0" y="{{wombFillTop stats.womb_fullness_pct}}" width="100" height="{{wombFillHeight stats.womb_fullness_pct}}" />
-                                        <g class="pt-meniscus-slosh">
-                                            <ellipse class="pt-meniscus-top" cx="50" cy="{{wombFillTop stats.womb_fullness_pct}}" rx="24" ry="3.2" opacity="0.86" />
-                                        </g>
-                                    </g>
-                                </g>
-                                {{/if}}
-                                <!-- Subtle stretched cervical lip rim overlapping shaft at deep womb breach -->
-                                <path d="M 40.5 92.4 Q 50 96.4 59.5 92.4" fill="none" stroke="rgba(255,175,204,0.68)" stroke-width="1.6" stroke-linecap="round" pointer-events="none" />
-                                {{/if}}
-                                {{/if}}
-
-                                <!-- Haptic Click / Reflex Ripple Rings -->
-                                <circle class="pt-haptic-ring pt-haptic-ring-cervix pt-haptic-ring-oxytocin" cx="50" cy="90" r="11" />
-                                <circle class="pt-haptic-ring pt-haptic-ring-canal" cx="50" cy="126" r="11" />
-                            </svg>
-                        </div>
-                        <div class="pt-bio-panel">
-                            <div class="pt-bio-title-row">
-                                <h4>Womb</h4>
-                                <span class="pt-risk-badge risk-preg">{{clampPercent stats.womb_fullness_pct}}%</span>
-                            </div>
-                            <div class="pt-bio-grid">
-                                <div class="pt-bio-row">
-                                    <span class="pt-bio-key">Fullness</span>
-                                    <span class="pt-bio-value">{{clampPercent stats.womb_fullness_pct}}%</span>
-                                </div>
-                                <div class="pt-womb-meter"><div class="pt-womb-meter-fill" style="width: {{clampPercent stats.womb_fullness_pct}}%"></div></div>
-                                <div class="pt-bio-row">
-                                    <span class="pt-bio-key">Receptive</span>
-                                    <span class="pt-bio-value">{{clampPercent stats.womb_receptivity_pct}}%</span>
-                                </div>
-                                <div class="pt-womb-meter"><div class="pt-womb-meter-fill" style="width: {{clampPercent stats.womb_receptivity_pct}}%"></div></div>
-                                <div class="pt-bio-row">
-                                    <span class="pt-bio-key">Cervix</span>
-                                    <span class="pt-bio-value"><span class="pt-os-chip {{cervixOsClass stats}}">{{cervixStateLabel stats}}</span></span>
-                                </div>
-                                {{#if (gt stats.vag_depth_pct 0)}}
-                                <div class="pt-bio-row">
-                                    <span class="pt-bio-key">Depth</span>
-                                    <span class="pt-bio-value">{{#if (gt stats.vag_depth_pct 100)}}{{stats.vag_depth_pct}}% \xB7 womb{{else}}{{clampPercent stats.vag_depth_pct}}%{{/if}}</span>
-                                </div>
-                                <div class="pt-womb-meter pt-depth-meter">
-                                    <div class="pt-womb-meter-fill pt-depth-fill" style="width: {{vagDepthBar stats}}%"></div>
-                                    <span class="pt-depth-marker"></span>
-                                </div>
-                                {{/if}}
-                                <div class="pt-bio-row">
-                                    <span class="pt-bio-key">This Cycle</span>
-                                    <span class="pt-bio-value">{{#if stats.breeding_count}}{{stats.breeding_count}}\xD7{{else}}0{{/if}}</span>
-                                </div>
-                            </div>
-                        </div>
-                </div>
-                {{/if}}
-
-                {{#if (hasRefractoryTracking stats)}}
-                <!-- MALE: SCULPTED 3D PHALLUS, SCROTUM, TESTES & VAS DEFERENS -->
-                <div class="pt-bio-zone pt-zone-male {{#if physiology.isMaleLoaded}}is-loaded{{/if}} {{#if physiology.isMaleRecovering}}is-recovering{{/if}} {{#if physiology.isHighArousal}}is-aroused{{/if}} {{#if physiology.evtEjaculated}}evt-ejaculated{{/if}}">
-                        <div class="pt-part-hud" aria-hidden="true"></div>
-                        <div class="pt-male-visuals {{#if (eq stats.sex "futanari")}}pt-futa-accent{{/if}}" style="--delta-semen-y: {{physiology.semenDeltaY}}px;">
-                            <div class="pt-penis-container">
-                                <svg class="pt-penis-svg" viewBox="-4 -4 108 148" aria-hidden="true" focusable="false">
-                                    <defs>
-                                        <clipPath id="pt-penis-clip-{{@index}}">
-                                            <ellipse cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" />
-                                            <ellipse cx="68" cy="108" rx="16.5" ry="20" transform="rotate(-9 68 108)" />
-                                        </clipPath>
-                                        <radialGradient id="pt-male-aura-{{@index}}" cx="50%" cy="52%" r="54%">
-                                            <stop offset="0%" stop-color="#f5c694" stop-opacity="0.14" />
-                                            <stop offset="55%" stop-color="#a86472" stop-opacity="0.05" />
-                                            <stop offset="100%" stop-color="#000000" stop-opacity="0" />
-                                        </radialGradient>
-                                        <!-- Bilobed scrotum volume -->
-                                        <radialGradient id="pt-scrotum-grad-{{@index}}" cx="36%" cy="32%" r="68%">
-                                            <stop offset="0%" stop-color="#8c5864" stop-opacity="0.72" />
-                                            <stop offset="55%" stop-color="#4e2938" stop-opacity="0.82" />
-                                            <stop offset="100%" stop-color="#210f1a" stop-opacity="0.92" />
-                                        </radialGradient>
-                                        <!-- Translucent testicle interior -->
-                                        <radialGradient id="pt-testicle-cav-{{@index}}" cx="38%" cy="32%" r="68%">
-                                            <stop offset="0%" stop-color="#764b5d" stop-opacity="0.82" />
-                                            <stop offset="55%" stop-color="#3c1f2e" stop-opacity="0.90" />
-                                            <stop offset="100%" stop-color="#190b15" stop-opacity="0.96" />
-                                        </radialGradient>
-                                        <!-- Pearlescent semen reservoir -->
-                                        <linearGradient id="pt-semen-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0.1">
-                                            <stop offset="0%" stop-color="#d8cde0" stop-opacity="0.92" />
-                                            <stop offset="30%" stop-color="#ffffff" stop-opacity="0.98" />
-                                            <stop offset="68%" stop-color="#f7f2fb" stop-opacity="0.94" />
-                                            <stop offset="100%" stop-color="#c3b4cf" stop-opacity="0.88" />
-                                        </linearGradient>
-                                        <!-- Erect 3D Shaft cylindrical shading -->
-                                        <linearGradient id="pt-male-shaft-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                            <stop offset="0%" stop-color="#9e5e4e" />
-                                            <stop offset="22%" stop-color="#f3c5ab" />
-                                            <stop offset="48%" stop-color="#dc997e" />
-                                            <stop offset="78%" stop-color="#a86252" />
-                                            <stop offset="100%" stop-color="#61312c" />
-                                        </linearGradient>
-                                        <!-- Sculpted 3D Glans radial dome -->
-                                        <radialGradient id="pt-male-glans-grad-{{@index}}" cx="36%" cy="28%" r="70%">
-                                            <stop offset="0%" stop-color="#ffdce2" />
-                                            <stop offset="32%" stop-color="#e5879a" />
-                                            <stop offset="72%" stop-color="#ad445d" />
-                                            <stop offset="100%" stop-color="#681c32" />
-                                        </radialGradient>
-                                        <linearGradient id="pt-male-corona-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                            <stop offset="0%" stop-color="#872e45" />
-                                            <stop offset="28%" stop-color="#f5aab8" />
-                                            <stop offset="56%" stop-color="#cc627a" />
-                                            <stop offset="100%" stop-color="#611c30" />
-                                        </linearGradient>
-                                    </defs>
-
-                                    <!-- Ambient backdrop & floor shadow -->
-                                    <ellipse cx="50" cy="72" rx="48" ry="66" fill="url(#pt-male-aura-{{@index}})" />
-                                    <ellipse cx="50" cy="137" rx="34" ry="4.5" fill="rgba(0,0,0,0.48)" />
-
-                                    <!-- Sculpted Bilobed Scrotal Sac -->
-                                    <!-- Sculpted Bilobed Scrotal Sac, Vas Deferens & Testes (interactive) -->
-                                    <g data-pt-action="pulse-male" data-pt-tip="{{physiology.testesTip}}">
-                                        <path class="pt-scrotum-sac" fill="url(#pt-scrotum-grad-{{@index}})"
-                                              d="M 34 78 C 20 82 10 96 12 113 C 14 128 24 136 37 135 C 44 134.5 48 130.5 50 127.5 C 52 130.5 56 134.5 63 135 C 76 136 86 128 88 113 C 90 96 80 82 66 78 Z" />
-                                        <path d="M 50 86 C 49.6 102 50.4 114 50 127" fill="none" stroke="rgba(16,4,12,0.45)" stroke-width="1.6" stroke-linecap="round" />
-                                        <path d="M 16.5 103 C 15.5 113 18.5 123 25 129" fill="none" stroke="rgba(255,235,244,0.22)" stroke-width="1.3" stroke-linecap="round" />
-
-                                        <!-- Vas Deferens ascending ducts + animated impulse trail -->
-                                        <path class="pt-vas-deferens" d="M 27 89 C 30 78 39 74 44 64 M 73 89 C 70 78 61 74 56 64" />
-                                        <path class="pt-vas-pulse" d="M 27 89 C 30 78 39 74 44 64 M 73 89 C 70 78 61 74 56 64" />
-
-                                        <!-- Paired Anatomical Testes (translucent cutaway chambers) -->
-                                        <ellipse cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" fill="url(#pt-testicle-cav-{{@index}})" />
-                                        <ellipse cx="68" cy="108" rx="16.5" ry="20" transform="rotate(-9 68 108)" fill="url(#pt-testicle-cav-{{@index}})" />
-                                        <path class="pt-epididymis" d="M 20 100 C 21 90 28 85 36 87 M 80 100 C 79 90 72 85 64 87" />
-
-                                        <!-- Clipped 3D Pearlescent Semen Reservoir + Dual Meniscus -->
-                                        <g clip-path="url(#pt-penis-clip-{{@index}})" pointer-events="none">
-                                            <rect class="pt-semen-fill" fill="url(#pt-semen-grad-{{@index}})" x="0" y="{{semenFillTop (semenPercent stats)}}" width="100" height="{{semenFillHeight (semenPercent stats)}}" />
-                                            {{#if (gt (semenPercent stats) 0)}}
-                                            <ellipse class="pt-meniscus-top" cx="32" cy="{{semenFillTop (semenPercent stats)}}" rx="17" ry="2.8" />
-                                            <ellipse class="pt-meniscus-top" cx="68" cy="{{semenFillTop (semenPercent stats)}}" rx="17" ry="2.8" />
-                                            <path class="pt-meniscus-glint" d="M 22 {{subtract (semenFillTop (semenPercent stats)) 0.3}} Q 31 {{add (semenFillTop (semenPercent stats)) 1.2}} 40 {{subtract (semenFillTop (semenPercent stats)) 0.2}}" />
-                                            <path class="pt-meniscus-glint" d="M 58 {{subtract (semenFillTop (semenPercent stats)) 0.3}} Q 67 {{add (semenFillTop (semenPercent stats)) 1.2}} 76 {{subtract (semenFillTop (semenPercent stats)) 0.2}}" />
-                                            <circle class="pt-fluid-bubble" cx="29" cy="{{add (semenFillTop (semenPercent stats)) 7}}" r="1.1" fill="rgba(255,255,255,0.62)" />
-                                            <circle class="pt-fluid-bubble" style="animation-delay: 1.4s;" cx="71" cy="{{add (semenFillTop (semenPercent stats)) 8}}" r="1.0" fill="rgba(255,255,255,0.58)" />
-                                            {{/if}}
-                                            <rect x="40" y="84" width="10" height="48" fill="rgba(20,6,18,0.22)" />
-                                            <rect x="77" y="84" width="10" height="48" fill="rgba(20,6,18,0.24)" />
-                                        </g>
-
-                                        <ellipse class="pt-testicle-wall" cx="32" cy="108" rx="16.5" ry="20" transform="rotate(9 32 108)" fill="none" />
-                                        <ellipse class="pt-testicle-wall" cx="68" cy="108" rx="16.5" ry="20" transform="rotate(-9 68 108)" fill="none" />
-                                        <path d="M 23.5 96 C 21.5 102 21.5 109 23.8 115" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="1.6" stroke-linecap="round" />
-                                        <path d="M 59.5 96 C 57.8 102 58 109 60.2 115" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-linecap="round" />
-                                    </g>
-
-                                    <!-- Cast shadow of shaft base onto upper scrotum -->
-                                    <ellipse cx="50" cy="84" rx="16" ry="5.5" fill="rgba(12,3,10,0.46)" />
-
-                                    <!-- Erect 3D Shaft & Glans (arousal breathe, ejaculation/prostate-coupled twitch) -->
-                                    <g class="pt-male-shaft-group" data-pt-action="pulse-male" data-pt-tip="{{physiology.maleTip}}">
-                                        <path class="pt-penis-shaft-body" fill="url(#pt-male-shaft-grad-{{@index}})"
-                                              d="M 35.8 84 C 34.8 66 34.5 46 36.2 28 L 63.8 28 C 65.5 46 65.2 66 64.2 84 C 60 88.5 40 88.5 35.8 84 Z" />
-                                        <path class="pt-penis-urethra" d="M 50 18 L 50 82" />
-                                        <path class="pt-vas-pulse" d="M 50 82 L 50 12" />
-                                        <path d="M 41.2 31 C 40.4 49 40.6 66 41.4 81" fill="none" stroke="rgba(255,244,238,0.40)" stroke-width="2.6" stroke-linecap="round" />
-                                        <path class="pt-shaft-vein" d="M 55.2 33 C 58 45 52.8 58 56.2 71 C 57.4 76 55.2 81 53.5 84" />
-                                        <path class="pt-shaft-vein-gloss" d="M 54.5 33 C 57.3 45 52.1 58 55.5 71" />
-                                        <path class="pt-shaft-sulcus" d="M 35.6 29.2 Q 50 36.2 64.4 29.2" />
-                                        <path fill="url(#pt-male-corona-grad-{{@index}})" stroke="rgba(85,24,38,0.45)" stroke-width="0.7"
-                                              d="M 33.4 25.4 C 33.4 30.8 40.5 33.6 50 33.6 C 59.5 33.6 66.6 30.8 66.6 25.4 C 66.6 21.8 59.5 20.4 50 20.4 C 40.5 20.4 33.4 21.8 33.4 25.4 Z" />
-                                        <path class="pt-penis-glans-body" fill="url(#pt-male-glans-grad-{{@index}})"
-                                              d="M 50 2.5 C 59.2 2.5 66.2 12 65.8 24.4 C 65.4 29.4 58.6 31.6 50 31.6 C 41.4 31.6 34.6 29.4 34.2 24.4 C 33.8 12 40.8 2.5 50 2.5 Z" />
-                                        <path d="M 40.5 11.4 C 42.4 7.2 46.2 5.4 48.6 6.8 C 45.2 10.2 43.2 15.8 42.4 21.4 C 39.8 20.2 39.2 14.8 40.5 11.4 Z" fill="rgba(255,248,252,0.56)" />
-                                        <path d="M 37.5 27.6 Q 50 31.2 61.5 27.6" fill="none" stroke="rgba(255,235,242,0.44)" stroke-width="1.15" stroke-linecap="round" />
-                                        <path class="pt-shaft-meatus" d="M 50 5.5 L 50 11" />
-                                        {{#if (gt (semenPercent stats) 55)}}
-                                        <circle class="pt-penis-precum" cx="50" cy="4.4" r="2.2" />
-                                        <circle cx="49.3" cy="3.8" r="0.7" fill="#ffffff" />
-                                        {{/if}}
-                                    </g>
-
-                                    <!-- Haptic click / prostate-coupled twitch ring -->
-                                    <circle class="pt-haptic-ring pt-haptic-ring-male" cx="50" cy="22" r="14" />
-                                </svg>
-                            </div>
-                            <div class="pt-male-footer">
-                                <span class="pt-semen-chip">{{semenPercent stats}}%</span>
-                                <div class="pt-cooldown-track">
-                                    <div class="pt-cooldown-fill" style="width: {{#if (gt stats.refractory_minutes 0)}}{{divide (multiply (subtract stats.refractory_total stats.refractory_minutes) 100) stats.refractory_total}}{{else}}100{{/if}}%"></div>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="pt-bio-panel">
-                            <div class="pt-bio-title-row">
-                                <h4>Semen & Fertility</h4>
-                                {{#if (gt stats.refractory_minutes 0)}}
-                                    <span class="pt-risk-badge risk-med">Recovery</span>
-                                {{else}}
-                                    <span class="pt-risk-badge risk-low">Ready</span>
-                                {{/if}}
-                            </div>
-                            <div class="pt-bio-grid">
-                                <div class="pt-bio-row">
-                                    <span class="pt-bio-key">Volume</span>
-                                    <span class="pt-bio-value">
-                                        {{#if stats.semen_capacity_ml}}{{stats.semen_ml}} / {{stats.semen_capacity_ml}} ml{{else}}Unknown{{/if}}
-                                    </span>
-                                </div>
-                                <div class="pt-metric-bar"><div class="pt-metric-fill" style="width: {{semenPercent stats}}%"></div></div>
-                                <div class="pt-bio-row">
-                                    <span class="pt-bio-key">Sperm</span>
-                                    <span class="pt-bio-value">{{maleFertilityLabel stats}} {{#if (maleFertilityPercent stats)}}({{maleFertilityPercent stats}}%){{/if}}</span>
-                                </div>
-                                <div class="pt-metric-bar"><div class="pt-metric-fill pt-fertility-fill" style="width: {{maleFertilityPercent stats}}%"></div></div>
-                                <div class="pt-bio-row">
-                                    <span class="pt-bio-key">Cooldown</span>
-                                    <span class="pt-bio-value">
-                                        {{#if (gt stats.refractory_minutes 60)}}~{{divideRoundUp stats.refractory_minutes 60}} hours{{else if (gt stats.refractory_minutes 0)}}~{{stats.refractory_minutes}} minutes{{else}}Ready{{/if}}
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    {{/if}}
-
                     {{#if (hasAnalTracking stats)}}
-                    <!-- ANAL CANAL, PROSTATE, SPHINCTER & LAYERED 3D PENETRATION -->
-                <div class="pt-bio-zone pt-zone-anal {{#if physiology.isAnalPenetrated}}is-penetrated{{/if}} {{#if physiology.isProstateHit}}is-prostate-hit{{/if}} {{#if physiology.evtAnalFillSurge}}evt-fill-surge{{/if}} {{#if physiology.evtAnalThrustIn}}evt-thrust-in{{/if}} {{#if physiology.evtProstateSpike}}evt-prostate-spike{{/if}}">
-                        <div class="pt-part-hud" aria-hidden="true"></div>
-                        <div class="pt-anal-vessel" style="--delta-fill-y: {{physiology.analFillDeltaY}}px; --delta-thrust-y: {{physiology.analThrustDeltaY}}px;">
-                            <svg class="pt-anal-svg" viewBox="-4 0 108 136" aria-hidden="true" focusable="false">
+                    <div class="pt-bio-zone">
+                        <div class="pt-anal-vessel">
+                            <svg class="pt-anal-svg" viewBox="0 0 100 134" aria-hidden="true" focusable="false">
                                 <defs>
                                     <clipPath id="pt-anal-clip-{{@index}}">
-                                        <path d="M 40 15 C 32 30 24 50 28 80 C 30 95 42 105 45 106 C 48 107 52 107 55 106 C 58 105 70 95 72 80 C 76 50 68 30 60 15 C 55 20 45 20 40 15 Z" />
+                                        <!-- Main canal path -->
+                                        <path d="M 40 15 C 32 30, 24 50, 28 80 C 30 95, 42 105, 45 106 C 48 107, 52 107, 55 106 C 58 105, 70 95, 72 80 C 76 50, 68 30, 60 15 C 55 20, 45 20, 40 15 Z" />
                                     </clipPath>
-                                    <clipPath id="pt-anal-shaft-clip-{{@index}}">
-                                        <rect x="20" y="14" width="60" height="119" />
-                                    </clipPath>
-                                    <radialGradient id="pt-anal-aura-{{@index}}" cx="50%" cy="54%" r="54%">
-                                        <stop offset="0%" stop-color="#c084fc" stop-opacity="0.18" />
-                                        <stop offset="60%" stop-color="#701a75" stop-opacity="0.06" />
-                                        <stop offset="100%" stop-color="#000000" stop-opacity="0" />
-                                    </radialGradient>
-                                    <!-- Thick 3D Rectal Wall -->
-                                    <linearGradient id="pt-anal-wall-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0.15">
-                                        <stop offset="0%" stop-color="#9e4ab8" />
-                                        <stop offset="26%" stop-color="#ba62cc" />
-                                        <stop offset="56%" stop-color="#6b2180" />
-                                        <stop offset="86%" stop-color="#3e0d52" />
-                                        <stop offset="100%" stop-color="#220530" />
+                                    <linearGradient id="pt-anal-depth-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="#4a044e" stop-opacity="0.85" />
+                                        <stop offset="100%" stop-color="#170123" stop-opacity="0.95" />
                                     </linearGradient>
-                                    <!-- Recessed Cylindrical 3D Cavity -->
-                                    <linearGradient id="pt-anal-cav-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#4e1063" />
-                                        <stop offset="22%" stop-color="#29073b" />
-                                        <stop offset="50%" stop-color="#12021d" />
-                                        <stop offset="78%" stop-color="#29073b" />
-                                        <stop offset="100%" stop-color="#480f5c" />
-                                    </linearGradient>
-                                    <!-- Walnut 3D Prostate -->
-                                    <radialGradient id="pt-prostate-grad-{{@index}}" cx="36%" cy="32%" r="68%">
-                                        <stop offset="0%" stop-color="#ffd0e6" />
-                                        <stop offset="36%" stop-color="#f472b6" />
-                                        <stop offset="76%" stop-color="#9d174d" />
-                                        <stop offset="100%" stop-color="#500724" />
-                                    </radialGradient>
-                                    <!-- 3D Sphincter Cushions -->
-                                    <radialGradient id="pt-sphincter-grad-{{@index}}" cx="35%" cy="32%" r="70%">
-                                        <stop offset="0%" stop-color="#d882e8" />
-                                        <stop offset="55%" stop-color="#862e9c" />
-                                        <stop offset="100%" stop-color="#3d0b4f" />
-                                    </radialGradient>
-                                    <!-- Pearlescent Anal Semen Base & Translucent Front Wash -->
-                                    <linearGradient id="pt-anal-semen-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0.1">
-                                        <stop offset="0%" stop-color="#dccae6" stop-opacity="0.92" />
-                                        <stop offset="32%" stop-color="#ffffff" stop-opacity="0.97" />
-                                        <stop offset="68%" stop-color="#f5ecfa" stop-opacity="0.92" />
-                                        <stop offset="100%" stop-color="#c3acd4" stop-opacity="0.88" />
-                                    </linearGradient>
-                                    <!-- Penetrating 3D Phallus Shading -->
                                     <linearGradient id="pt-anal-shaft-skin-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#c98569" />
-                                        <stop offset="24%" stop-color="#fbd9c2" />
-                                        <stop offset="48%" stop-color="#eeb596" />
-                                        <stop offset="78%" stop-color="#c98265" />
-                                        <stop offset="100%" stop-color="#874837" />
-                                    </linearGradient>
-                                    <radialGradient id="pt-anal-glans-skin-{{@index}}" cx="36%" cy="30%" r="68%">
-                                        <stop offset="0%" stop-color="#ffd9db" />
-                                        <stop offset="34%" stop-color="#eb8f9a" />
-                                        <stop offset="74%" stop-color="#b84c60" />
-                                        <stop offset="100%" stop-color="#762336" />
-                                    </radialGradient>
-                                    <linearGradient id="pt-anal-corona-skin-{{@index}}" x1="0" y1="0" x2="1" y2="0">
-                                        <stop offset="0%" stop-color="#9e3b50" />
-                                        <stop offset="28%" stop-color="#f7b2bc" />
-                                        <stop offset="56%" stop-color="#d46b7f" />
-                                        <stop offset="100%" stop-color="#782436" />
+                                        <stop offset="0%" stop-color="#f2c9ac" />
+                                        <stop offset="55%" stop-color="#e0a184" />
+                                        <stop offset="100%" stop-color="#bd7a5e" />
                                     </linearGradient>
                                 </defs>
 
-                                <!-- Ambient glow & floor shadow -->
-                                <ellipse cx="50" cy="68" rx="48" ry="60" fill="url(#pt-anal-aura-{{@index}})" />
-                                <ellipse cx="50" cy="129" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
-
                                 {{#if (hasProstateTracking stats)}}
-                                <!-- Sculpted 3D Walnut Prostate (anterior wall) + Pleasure Nerve Waves -->
-                                {{#if (gt stats.prostate_stimulation_pct 45)}}
-                                <circle class="pt-prostate-wave" cx="20.5" cy="76" r="11" />
-                                <circle class="pt-prostate-wave" cx="20.5" cy="76" r="11" style="animation-delay: 0.9s;" />
-                                {{/if}}
-                                <g class="pt-prostate {{#if (gt stats.prostate_stimulation_pct 45)}}glow{{/if}}" data-pt-action="pulse-prostate" data-pt-tip="{{physiology.prostateTip}}">
-                                    <path fill="url(#pt-prostate-grad-{{@index}})"
-                                          d="M 27 62 C 19 59 11.5 67.5 12.5 77.5 C 13.5 87.5 22 93.5 28.5 89.5 C 31.8 87.4 31.5 79.5 30 72 C 29.2 68 29 63 27 62 Z" />
-                                    <path d="M 20.5 64 C 19 72 20 80 22 87" fill="none" stroke="rgba(90,10,45,0.42)" stroke-width="0.9" stroke-linecap="round" />
-                                    <ellipse cx="17.2" cy="70.5" rx="2.6" ry="1.4" transform="rotate(-24 17.2 70.5)" fill="rgba(255,245,250,0.62)" stroke="none" />
-                                </g>
-                                <circle class="pt-haptic-ring pt-haptic-ring-prostate" cx="20.5" cy="76" r="10" />
+                                <!-- Prostate (anterior wall, nestled inside curve) -->
+                                <path class="pt-prostate {{#if (gt stats.prostate_stimulation_pct 50)}}glow{{/if}}" d="M 28 65 C 18 60, 16 75, 22 85 C 28 95, 32 88, 30 75 Z" />
                                 {{/if}}
 
-                                <!-- Interactive Rectal Wall, Lumen, Peristaltic Folds & Sphincter Cushions -->
-                                <g data-pt-action="clench-anal" data-pt-tip="{{physiology.analTip}}">
-                                    <path class="pt-anal-wall" fill="url(#pt-anal-wall-grad-{{@index}})"
-                                          d="M 36.5 12 C 27 28 19 50 23.2 81.5 C 25.8 98.5 38 109.5 43.5 111.5 C 47.5 113 52.5 113 56.5 111.5 C 62 109.5 74.2 98.5 76.8 81.5 C 81 50 73 28 63.5 12 C 56 17.5 44 17.5 36.5 12 Z" />
-                                    <path d="M 34 22 C 27 38 23.8 57 26.2 78" fill="none" stroke="rgba(255,225,255,0.34)" stroke-width="1.5" stroke-linecap="round" />
-                                    <path class="pt-anal-inner" fill="url(#pt-anal-cav-{{@index}})"
-                                          d="M 40 15 C 32 30 24 50 28 80 C 30 95 42 105 45 106 C 48 107 52 107 55 106 C 58 105 70 95 72 80 C 76 50 68 30 60 15 C 55 20 45 20 40 15 Z" />
+                                <!-- Outer glow / Outline -->
+                                <path class="pt-anal-outline" d="M 40 15 C 32 30, 24 50, 28 80 C 30 95, 42 105, 45 106 C 48 107, 52 107, 55 106 C 58 105, 70 95, 72 80 C 76 50, 68 30, 60 15 C 55 20, 45 20, 40 15 Z" />
 
-                                    <!-- Staggered Mucosal Folds (tightness-driven peristaltic squeeze) -->
-                                    <g class="pt-anal-fold pt-fold-1">
-                                        <path class="pt-rugae-shadow" d="M 33.5 34 Q 50 41.5 66.5 34" />
-                                        <path class="pt-rugae-light" d="M 34 32.8 Q 50 40 66 32.8" />
-                                    </g>
-                                    <g class="pt-anal-fold pt-fold-2">
-                                        <path class="pt-rugae-shadow" d="M 27.8 54 Q 50 63.5 72.2 54" />
-                                        <path class="pt-rugae-light" d="M 28.2 52.8 Q 50 62 71.8 52.8" />
-                                    </g>
-                                    <g class="pt-anal-fold pt-fold-3">
-                                        <path class="pt-rugae-shadow" d="M 28.8 75 Q 50 83 71.2 75" />
-                                        <path class="pt-rugae-light" d="M 29.2 73.8 Q 50 81.6 70.8 73.8" />
-                                    </g>
-                                    <g class="pt-anal-fold pt-fold-4">
-                                        <path class="pt-rugae-shadow" d="M 35 92 Q 50 97.5 65 92" />
-                                        <path class="pt-rugae-light" d="M 35.4 90.8 Q 50 96 64.6 90.8" />
-                                    </g>
+                                <!-- Inner cavity with depth gradient -->
+                                <path class="pt-anal-inner" style="fill:url(#pt-anal-depth-{{@index}})" d="M 40 15 C 32 30, 24 50, 28 80 C 30 95, 42 105, 45 106 C 48 107, 52 107, 55 106 C 58 105, 70 95, 72 80 C 76 50, 68 30, 60 15 C 55 20, 45 20, 40 15 Z" />
 
-                                    <!-- Sculpted 3D Layered Anal Sphincter Ring Cushions -->
-                                    <g class="pt-sphincter-left">
-                                        <path class="pt-anal-sphincter-cushion" fill="url(#pt-sphincter-grad-{{@index}})"
-                                              d="M 36.5 104.5 C 33.5 108 35.5 115 43.2 115.6 C 46.5 115.8 49.2 114.2 49.6 111.4 C 46.2 110.8 40.5 108.5 36.5 104.5 Z" />
-                                        <path d="M 38.5 109.5 Q 44.5 113 48.2 112.5" fill="none" stroke="rgba(255,235,255,0.34)" stroke-width="1" stroke-linecap="round" />
-                                    </g>
-                                    <g class="pt-sphincter-right">
-                                        <path class="pt-anal-sphincter-cushion" fill="url(#pt-sphincter-grad-{{@index}})"
-                                              d="M 63.5 104.5 C 66.5 108 64.5 115 56.8 115.6 C 53.5 115.8 50.8 114.2 50.4 111.4 C 53.8 110.8 59.5 108.5 63.5 104.5 Z" />
-                                        <path d="M 61.5 109.5 Q 55.5 113 51.8 112.5" fill="none" stroke="rgba(255,235,255,0.34)" stroke-width="1" stroke-linecap="round" />
-                                    </g>
-                                </g>
+                                <!-- Muscular Rugae -->
+                                <path class="pt-anal-rugae" d="M 32 35 Q 50 42 68 35 M 26 55 Q 50 64 74 55 M 28 75 Q 50 82 72 75 M 34 92 Q 50 96 66 92" />
 
-                                <!-- Base Pearlescent Semen Fill (behind penetrating shaft) -->
-                                <g clip-path="url(#pt-anal-clip-{{@index}})" pointer-events="none">
-                                    <g class="pt-fluid-surge-group">
-                                        <rect class="pt-anal-liquid" fill="url(#pt-anal-semen-grad-{{@index}})" x="0" y="{{analFillTop stats.anal_fullness_pct}}" width="100" height="{{analFillHeight stats.anal_fullness_pct}}" />
-                                    </g>
-                                    <rect x="62" y="15" width="16" height="94" fill="rgba(28,4,42,0.20)" />
-                                    <rect x="24" y="15" width="7" height="94" fill="rgba(255,255,255,0.10)" />
-                                </g>
+                                <!-- Sphincter (integrated at bottom) -->
+                                <path class="pt-anal-sphincter" d="M 42 105 C 42 110, 58 110, 58 105" />
+                                <path class="pt-anal-sphincter" d="M 40 106 C 40 113, 60 113, 60 106" />
 
                                 {{#if (gt stats.anal_depth_pct 0)}}
-                                <!-- Sculpted 3D Penetrating Phallus (turn-delta thrust-in + micro-bob) -->
-                                <g clip-path="url(#pt-anal-shaft-clip-{{@index}})" data-pt-action="clench-anal" data-pt-tip="{{physiology.analTip}}">
-                                    <g transform="translate(0, {{analShaftTopY stats}})">
-                                        <g class="pt-anal-shaft-motion">
-                                            <path d="M 52 10 C 60.5 11 61 22 60 120 L 44 120 C 43 22 44 11 52 10 Z" fill="rgba(10,1,16,0.42)" />
-                                            <path class="pt-shaft-body" fill="url(#pt-anal-shaft-skin-{{@index}})"
-                                                  d="M 42.8 13 C 42 34 42 74 42.4 122 L 57.6 122 C 58 74 58 34 57.2 13 Z" />
-                                            <path d="M 45.8 16 L 45.5 118" fill="none" stroke="rgba(255,244,236,0.42)" stroke-width="2.1" stroke-linecap="round" />
-                                            <path class="pt-shaft-vein" d="M 53 19 C 54.8 34 51.2 49 53.6 67 C 55 80 52 94 53.5 110" />
-                                            <path class="pt-shaft-vein-gloss" d="M 52.3 19 C 54.1 34 50.5 49 52.9 67" />
-                                            <path class="pt-shaft-sulcus" d="M 42 13.8 Q 50 18.2 58 13.8" />
-                                            <path fill="url(#pt-anal-corona-skin-{{@index}})" stroke="rgba(90,26,38,0.48)" stroke-width="0.6"
-                                                  d="M 40.6 11.4 C 40.6 15 44.8 16.8 50 16.8 C 55.2 16.8 59.4 15 59.4 11.4 C 59.4 9.2 55.2 8.2 50 8.2 C 44.8 8.2 40.6 9.2 40.6 11.4 Z" />
-                                            <path class="pt-shaft-glans" fill="url(#pt-anal-glans-skin-{{@index}})"
-                                                  d="M 50 0 C 56 0 59.4 5.4 59 11.4 C 58.6 14 54.8 15.6 50 15.6 C 45.2 15.6 41.4 14 41 11.4 C 40.6 5.4 44 0 50 0 Z" />
-                                            <path d="M 44.4 4.6 C 45.6 2.2 48.2 1.6 49.4 2.4 C 47.2 4.4 46 7.4 45.4 10.4 C 43.8 9.6 43.7 6.4 44.4 4.6 Z" fill="rgba(255,248,250,0.58)" />
-                                            <path d="M 42.8 12.4 Q 50 14.8 56.2 12.6" fill="none" stroke="rgba(255,235,240,0.45)" stroke-width="0.85" stroke-linecap="round" />
-                                            <path class="pt-shaft-meatus" d="M 50 1.4 L 50 4.5" />
-                                        </g>
-                                    </g>
+                                <!-- Penetrating shaft: layered phallic build; enters past the
+                                     sphincter, tip at anal_depth_pct of the canal span -->
+                                <g class="pt-shaft-group">
+                                    <rect class="pt-shaft" style="fill:url(#pt-anal-shaft-skin-{{@index}})" x="43" y="{{add (analShaftTopY stats) 7}}" width="14" height="{{subtract (subtract 132 (analShaftTopY stats)) 7}}" rx="7" />
+                                    <ellipse class="pt-shaft-corona" cx="50" cy="{{add (analShaftTopY stats) 7}}" rx="8.8" ry="2.8" />
+                                    <ellipse class="pt-shaft-glans" cx="50" cy="{{add (analShaftTopY stats) 4.8}}" rx="7.8" ry="5.8" />
                                 </g>
-                                <path d="M 38 111.2 Q 50 116.2 62 111.2" fill="none" stroke="rgba(236,154,252,0.72)" stroke-width="1.9" stroke-linecap="round" pointer-events="none" />
                                 {{/if}}
 
-                                <!-- Translucent Foreground Fluid Wash + Sloshing Meniscus + Bubbles -->
-                                {{#if (gt stats.anal_fullness_pct 0)}}
-                                <g clip-path="url(#pt-anal-clip-{{@index}})" pointer-events="none">
-                                    <g class="pt-fluid-surge-group">
-                                        <rect class="pt-anal-liquid" fill="url(#pt-anal-semen-grad-{{@index}})" opacity="0.34" x="0" y="{{analFillTop stats.anal_fullness_pct}}" width="100" height="{{analFillHeight stats.anal_fullness_pct}}" />
-                                        <g class="pt-meniscus-slosh">
-                                            <ellipse class="pt-meniscus-top" cx="50" cy="{{analFillTop stats.anal_fullness_pct}}" rx="26" ry="3.2" opacity="0.88" />
-                                            <path class="pt-meniscus-glint" d="M 33 {{subtract (analFillTop stats.anal_fullness_pct) 0.3}} Q 47 {{add (analFillTop stats.anal_fullness_pct) 1.6}} 61 {{subtract (analFillTop stats.anal_fullness_pct) 0.2}}" />
-                                        </g>
-                                        <circle class="pt-fluid-bubble" cx="38" cy="{{add (analFillTop stats.anal_fullness_pct) 8}}" r="1.2" fill="rgba(255,255,255,0.62)" />
-                                        <circle class="pt-fluid-bubble" style="animation-delay: 1.3s;" cx="60" cy="{{add (analFillTop stats.anal_fullness_pct) 12}}" r="1.0" fill="rgba(255,255,255,0.52)" />
-                                    </g>
+                                <!-- Semen Liquid -->
+                                <g clip-path="url(#pt-anal-clip-{{@index}})">
+                                    <rect class="pt-anal-liquid" x="0" y="{{analFillTop stats.anal_fullness_pct}}" width="100" height="{{analFillHeight stats.anal_fullness_pct}}" />
+                                    <!-- Surface wave -->
+                                    <path class="pt-anal-surface" d="M 10 {{analFillTop stats.anal_fullness_pct}} C 30 {{add (analFillTop stats.anal_fullness_pct) 4}} 70 {{add (analFillTop stats.anal_fullness_pct) 4}} 90 {{analFillTop stats.anal_fullness_pct}}" />
                                 </g>
-                                {{/if}}
-                                <circle class="pt-haptic-ring pt-haptic-ring-canal" cx="50" cy="78" r="12" />
                             </svg>
                         </div>
                         <div class="pt-bio-panel">
@@ -6760,144 +5271,53 @@ var pulse_thread_tracker_default = {
                     {{/if}}
 
                     {{#if (or (eqi stats.sex "male") (eqi stats.sex "female") (eqi stats.sex "futanari") (eqi stats.sex "futa") (eqi stats.sex "both") (eqi stats.sex "intersex") (eqi stats.sex "hermaphrodite") (gt stats.bladder_fullness_pct 0) (gt stats.urination_need_pct 0) (gt stats.bladder_pressure_pct 0))}}
-                    <!-- BLADDER, KIDNEYS, URETERS & MUSCULAR SPHINCTER -->
-                <div class="pt-bio-zone pt-zone-bladder {{#if physiology.isBladderStrained}}is-strained{{/if}} {{#if physiology.evtBladderSurge}}evt-bladder-surge{{/if}}">
-                        <div class="pt-part-hud" aria-hidden="true"></div>
+                    <div class="pt-bio-zone">
                         <div class="pt-bladder-vessel">
-                            <svg class="pt-bladder-svg" viewBox="-4 0 108 160" aria-hidden="true" focusable="false">
+                            <svg class="pt-bladder-svg" viewBox="0 0 100 160" aria-hidden="true" focusable="false">
                                 <defs>
                                     <clipPath id="pt-bladder-clip-{{@index}}">
+                                        <!-- Inner cavity: dome at y\u224870 down to the neck at y\u2248124 -->
                                         <path d="M 50 70 C 66 70 77 81 77 96 C 77 112 66 124 50 124 C 34 124 23 112 23 96 C 23 81 34 70 50 70 Z" />
                                     </clipPath>
-                                    <radialGradient id="pt-bladder-aura-{{@index}}" cx="50%" cy="60%" r="52%">
-                                        <stop offset="0%" stop-color="#f5c042" stop-opacity="0.16" />
-                                        <stop offset="60%" stop-color="#8a5a10" stop-opacity="0.05" />
-                                        <stop offset="100%" stop-color="#000000" stop-opacity="0" />
-                                    </radialGradient>
-                                    <!-- 3D Bean-shaped Kidneys -->
-                                    <radialGradient id="pt-kidney-grad-{{@index}}" cx="36%" cy="32%" r="70%">
-                                        <stop offset="0%" stop-color="#e3a857" />
-                                        <stop offset="42%" stop-color="#9e5a22" />
-                                        <stop offset="82%" stop-color="#572a10" />
-                                        <stop offset="100%" stop-color="#2e1306" />
-                                    </radialGradient>
-                                    <!-- 3D Detrusor Bladder Outer Wall -->
-                                    <radialGradient id="pt-bladder-wall-grad-{{@index}}" cx="34%" cy="28%" r="72%">
-                                        <stop offset="0%" stop-color="#c99a3e" />
-                                        <stop offset="40%" stop-color="#7c5617" />
-                                        <stop offset="78%" stop-color="#3e2a09" />
-                                        <stop offset="100%" stop-color="#1e1303" />
-                                    </radialGradient>
-                                    <!-- Recessed Inner Bladder Cavity -->
-                                    <radialGradient id="pt-bladder-cav-{{@index}}" cx="50%" cy="46%" r="58%">
-                                        <stop offset="0%" stop-color="#5c4311" />
-                                        <stop offset="56%" stop-color="#2e2107" />
-                                        <stop offset="100%" stop-color="#130d02" />
-                                    </radialGradient>
-                                    <!-- Luminous Translucent Golden Urine Fill -->
-                                    <linearGradient id="pt-urine-grad-{{@index}}" x1="0" y1="0" x2="1" y2="0.18">
-                                        <stop offset="0%" stop-color="#d4921c" stop-opacity="0.88" />
-                                        <stop offset="28%" stop-color="#ffe785" stop-opacity="0.94" />
-                                        <stop offset="62%" stop-color="#f7be38" stop-opacity="0.92" />
-                                        <stop offset="100%" stop-color="#b57410" stop-opacity="0.88" />
+                                    <linearGradient id="pt-bladder-depth-{{@index}}" x1="0.5" y1="0" x2="0.5" y2="1">
+                                        <stop offset="0%" stop-color="#5c4a16" stop-opacity="0.6" />
+                                        <stop offset="100%" stop-color="#241d08" stop-opacity="0.85" />
                                     </linearGradient>
-                                    <!-- 3D Sphincter Torus -->
-                                    <radialGradient id="pt-bladder-sphincter-grad-{{@index}}" cx="36%" cy="32%" r="70%">
-                                        <stop offset="0%" stop-color="#ffe082" />
-                                        <stop offset="48%" stop-color="#b87e1e" />
-                                        <stop offset="100%" stop-color="#4d3107" />
-                                    </radialGradient>
                                 </defs>
 
-                                <!-- Ambient glow & floor shadow -->
-                                <ellipse cx="50" cy="88" rx="48" ry="64" fill="url(#pt-bladder-aura-{{@index}})" />
-                                <ellipse cx="50" cy="154" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
+                                <!-- Urachus: dome ligament running up toward the navel -->
+                                <path class="pt-bladder-urachus" d="M 50 66 C 50 58 50 50 50 44" />
 
-                                <!-- Urachus (median umbilical ligament) -->
-                                <path d="M 50 66 L 50 43" fill="none" stroke="rgba(255,216,115,0.24)" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.5 3" />
+                                <!-- Kidneys feeding the bladder via the ureters -->
+                                <ellipse class="pt-bladder-kidney" cx="26" cy="20" rx="8" ry="12" transform="rotate(-16 26 20)" />
+                                <ellipse class="pt-bladder-kidney" cx="74" cy="20" rx="8" ry="12" transform="rotate(16 74 20)" />
+                                <path class="pt-bladder-ureter" d="M 27 32 C 30 45 37 55 44 66" />
+                                <path class="pt-bladder-ureter" d="M 73 32 C 70 45 63 55 56 66" />
 
-                                <!-- Tubular 3-Pass Ureters descending from Renal Hilum to Bladder -->
-                                <!-- Tubular 3-Pass Ureters + Animated Golden Peristaltic Boluses + Kidneys -->
-                                <g data-pt-action="pulse-bladder" data-pt-tip="{{physiology.kidneyTip}}">
-                                    <path class="pt-bladder-ureter-wall" d="M 31 28 C 32 43 37 54 43 69" />
-                                    <path class="pt-bladder-ureter-core" d="M 31 28 C 32 43 37 54 43 69" />
-                                    <path class="pt-bladder-ureter-gloss" d="M 30.2 29 C 31.2 43 36.2 54 42 68" />
-                                    <path class="pt-ureter-flow" d="M 31 28 C 32 43 37 54 43 69" />
+                                <!-- Outer outline: pulses while holding back a strong urge -->
+                                <path class="pt-bladder-outline {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}" d="M 50 66 C 69 66 80 79 80 96 C 80 114 68 127 50 127 C 32 127 20 114 20 96 C 20 79 31 66 50 66 Z" />
 
-                                    <path class="pt-bladder-ureter-wall" d="M 69 28 C 68 43 63 54 57 69" />
-                                    <path class="pt-bladder-ureter-core" d="M 69 28 C 68 43 63 54 57 69" />
-                                    <path class="pt-bladder-ureter-gloss" d="M 68.2 29 C 67.2 43 62.2 54 56 68" />
-                                    <path class="pt-ureter-flow pt-ureter-flow-r" d="M 69 28 C 68 43 63 54 57 69" />
+                                <!-- Inner cavity with depth gradient -->
+                                <path class="pt-bladder-inner" style="fill:url(#pt-bladder-depth-{{@index}})" d="M 50 70 C 66 70 77 81 77 96 C 77 112 66 124 50 124 C 34 124 23 112 23 96 C 23 81 34 70 50 70 Z" />
 
-                                    <!-- Bean-shaped 3D Kidneys with Concave Hilum, Renal Calyx & Specular Highlight -->
-                                    <g class="pt-bladder-kidney">
-                                        <path fill="url(#pt-kidney-grad-{{@index}})"
-                                              d="M 27 8 C 19 7.5 14 15.5 15.5 25 C 17 33.5 23.5 38.5 30 35.5 C 33.2 34 34 29.5 31.4 26.8 C 29.4 24.8 29.4 20.5 31.2 18.2 C 33.4 15.2 31.8 8.3 27 8 Z" />
-                                        <path d="M 19.5 15 C 17.8 20 18.4 25.5 21 29.5" fill="none" stroke="rgba(255,244,218,0.45)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-                                        <path d="M 23.5 17.5 C 25.5 20.5 25.5 24.5 23.8 27.5" fill="none" stroke="rgba(255,220,140,0.30)" stroke-width="1" stroke-linecap="round" />
+                                <!-- Bladder wall trabeculae -->
+                                <path class="pt-bladder-rugae" d="M 33 88 Q 50 94 67 88 M 31 100 Q 50 106 69 100 M 35 112 Q 50 117 65 112" />
 
-                                        <path fill="url(#pt-kidney-grad-{{@index}})"
-                                              d="M 73 8 C 81 7.5 86 15.5 84.5 25 C 83 33.5 76.5 38.5 70 35.5 C 66.8 34 66 29.5 68.6 26.8 C 70.6 24.8 70.6 20.5 68.8 18.2 C 66.6 15.2 68.2 8.3 73 8 Z" />
-                                        <path d="M 76.5 14 C 79.2 18 80.2 23.5 78.6 28.5" fill="none" stroke="rgba(255,244,218,0.32)" stroke-width="1.3" stroke-linecap="round" />
-                                        <path d="M 76.5 17.5 C 74.5 20.5 74.5 24.5 76.2 27.5" fill="none" stroke="rgba(255,220,140,0.30)" stroke-width="1" stroke-linecap="round" />
-                                    </g>
-                                </g>
+                                <!-- Urethra + internal sphincter at the neck -->
+                                <path class="pt-bladder-urethra" d="M 47 127 C 47 133 48 138 49 141" />
+                                <path class="pt-bladder-urethra" d="M 53 127 C 53 133 52 138 51 141" />
+                                <ellipse class="pt-bladder-sphincter {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}" cx="50" cy="131" rx="6.5" ry="3.4" />
 
-                                {{#if (gt stats.bladder_pressure_pct 60)}}
-                                <!-- Expanding strain pulse rings under high pressure -->
-                                <ellipse class="pt-bladder-strain-ring" cx="50" cy="96.5" rx="34" ry="33" />
-                                <ellipse class="pt-bladder-strain-ring" cx="50" cy="96.5" rx="34" ry="33" style="animation-delay: 0.7s;" />
-                                {{/if}}
-
-                                <!-- Interactive Detrusor Bladder Body + Urine Fill + Sphincter (trembles under strain) -->
-                                <g class="pt-bladder-body-group" data-pt-action="pulse-bladder" data-pt-tip="{{physiology.bladderTip}}">
-                                    <path class="pt-bladder-wall {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}" fill="url(#pt-bladder-wall-grad-{{@index}})"
-                                          d="M 50 64 C 70 64 82 78 82 96 C 82 115 69 129 50 129 C 31 129 18 115 18 96 C 18 78 30 64 50 64 Z" />
-                                    <path d="M 24.5 89 C 26 75.5 35.5 68 48 67.2" fill="none" stroke="rgba(255,250,224,0.44)" stroke-width="1.8" stroke-linecap="round" />
-                                    <path class="pt-bladder-inner" fill="url(#pt-bladder-cav-{{@index}})"
-                                          d="M 50 70 C 66 70 77 81 77 96 C 77 112 66 124 50 124 C 34 124 23 112 23 96 C 23 81 34 70 50 70 Z" />
-                                    <path class="pt-rugae-shadow" d="M 33 88 Q 50 94 67 88 M 31 100 Q 50 106 69 100 M 35 112 Q 50 117 65 112" />
-                                    <path d="M 33.4 86.8 Q 50 92.6 66.6 86.8 M 31.4 98.8 Q 50 104.6 68.6 98.8 M 35.4 110.8 Q 50 115.6 64.6 110.8"
-                                          fill="none" stroke="rgba(255,228,150,0.18)" stroke-width="1" stroke-linecap="round" />
-                                    <path d="M 41 112 L 59 112 L 50 122 Z" fill="rgba(255,214,110,0.08)" stroke="rgba(255,214,110,0.16)" stroke-width="0.7" />
-
-                                    <!-- Urethral Neck & 3D Muscular Sphincter Torus -->
-                                    <path d="M 45.2 127 C 45.2 135 46.8 140 47.6 144 L 52.4 144 C 53.2 140 54.8 135 54.8 127 Z"
-                                          fill="url(#pt-bladder-wall-grad-{{@index}})" stroke="rgba(255,224,130,0.5)" stroke-width="1" />
-                                    <path d="M 48.2 128 L 49 143 M 51.8 128 L 51 143" fill="none" stroke="rgba(16,10,2,0.58)" stroke-width="1" />
-                                    <g class="pt-bladder-sphincter {{#if (gt stats.bladder_pressure_pct 60)}}straining{{/if}}">
-                                        <ellipse cx="50" cy="133.5" rx="8.6" ry="4.4" fill="url(#pt-bladder-sphincter-grad-{{@index}})" />
-                                        <path d="M 43.8 132 Q 50 130.2 56.2 132" fill="none" stroke="rgba(255,250,224,0.52)" stroke-width="1" stroke-linecap="round" />
-                                    </g>
-
-                                    <!-- Luminous Golden 3D Urine Fill + Sloshing Meniscus + Floating Bubbles -->
-                                    <g clip-path="url(#pt-bladder-clip-{{@index}})" pointer-events="none">
-                                        <g class="pt-fluid-surge-group">
-                                            <rect class="pt-bladder-liquid" fill="url(#pt-urine-grad-{{@index}})" x="0" y="{{subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}}" width="100" height="{{multiply (clampPercent stats.bladder_fullness_pct) 0.54}}" />
-                                            {{#if (gt stats.bladder_fullness_pct 0)}}
-                                            <g class="pt-meniscus-slosh">
-                                                <ellipse cx="50" cy="{{subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}}" rx="27" ry="3.4" fill="rgba(255,248,200,0.82)" stroke="rgba(255,255,235,0.9)" stroke-width="0.6" />
-                                                <path d="M 35 {{subtract 123.6 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}} Q 47 {{subtract 125.6 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}} 59 {{subtract 123.8 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}}"
-                                                      fill="none" stroke="rgba(255,255,255,0.94)" stroke-width="1.35" stroke-linecap="round" />
-                                            </g>
-                                            <circle class="pt-fluid-bubble" cx="42" cy="{{add (subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)) 8}}" r="1.2" fill="rgba(255,255,230,0.68)" />
-                                            <circle class="pt-fluid-bubble" style="animation-delay: 1.2s;" cx="57" cy="{{add (subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)) 12}}" r="1.0" fill="rgba(255,255,230,0.55)" />
-                                            <circle class="pt-fluid-bubble" style="animation-delay: 2.3s;" cx="49" cy="{{add (subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)) 16}}" r="1.35" fill="rgba(255,255,230,0.48)" />
-                                            {{/if}}
-                                        </g>
-                                        <rect x="64" y="68" width="14" height="58" fill="rgba(40,24,2,0.24)" />
-                                        <rect x="23" y="68" width="7" height="58" fill="rgba(255,255,220,0.14)" />
-                                    </g>
+                                <!-- Urine fill, rising from the neck with bladder_fullness_pct -->
+                                <g clip-path="url(#pt-bladder-clip-{{@index}})">
+                                    <rect class="pt-bladder-liquid" x="0" y="{{subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}}" width="100" height="{{multiply (clampPercent stats.bladder_fullness_pct) 0.54}}" />
+                                    <path class="pt-bladder-surface" d="M 30 {{subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}} C 38 {{add (subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)) 3}} 62 {{add (subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)) 3}} 70 {{subtract 124 (multiply (clampPercent stats.bladder_fullness_pct) 0.54)}}" />
                                 </g>
 
                                 {{#if (or (gt stats.bladder_pressure_pct 85) (gte stats.bladder_fullness_pct 95))}}
-                                <!-- Animated glossy golden teardrop leaking past strained sphincter -->
-                                <g class="pt-bladder-drip" pointer-events="none">
-                                    <path d="M 50 144 C 50 144 52.3 147.8 52.3 149.4 C 52.3 150.7 51.3 151.7 50 151.7 C 48.7 151.7 47.7 150.7 47.7 149.4 C 47.7 147.8 50 144 50 144 Z" fill="rgba(255,230,115,0.96)" />
-                                    <circle cx="49.3" cy="148.8" r="0.65" fill="#ffffff" />
-                                </g>
+                                <!-- Leaking: a drip escaping past the strained sphincter -->
+                                <ellipse class="pt-bladder-drip" cx="50" cy="146" rx="1.6" ry="2.4" />
                                 {{/if}}
-                                <circle class="pt-haptic-ring pt-haptic-ring-bladder" cx="50" cy="96" r="14" />
                             </svg>
                         </div>
                         <div class="pt-bio-panel">
@@ -6933,6 +5353,8 @@ var pulse_thread_tracker_default = {
                         </div>
                     </div>
                     {{/if}}
+                </div>
+                {{/if}}
             </div>
             {{/if}}
 
@@ -15132,6 +13554,7 @@ var loadedConfigUserId = null;
 var activeSimTrackerMacroContent = "";
 var firstMessageFertilityHint = "";
 var activeChatId = null;
+var generationChatId = null;
 var chatTrackerHistory = new Map;
 var hydratedTrackerChats = new Map;
 var trackerHydrations = new Map;
@@ -15485,6 +13908,24 @@ function getChatTrackerHistory(chatId) {
     return [];
   return chatTrackerHistory.get(chatId) || [];
 }
+function syncActiveChatTrackerMacro() {
+  const history = getChatTrackerHistory(activeChatId);
+  lastSimStats = history.length > 0 ? history[history.length - 1].payload : "{}";
+  spindle.updateMacroValue("last_sim_stats", formatTrackerForPrompt(lastSimStats));
+}
+function activateTrackerChat(chatId) {
+  activeChatId = chatId;
+  syncActiveChatTrackerMacro();
+}
+async function hydrateActiveChatTrackerMacro(chatId, minimumEntries = 2) {
+  await rehydrateChatTrackerHistory(chatId, minimumEntries);
+  if (activeChatId === chatId)
+    syncActiveChatTrackerMacro();
+}
+function syncTrackerMacroIfActive(chatId) {
+  if (chatId && chatId === activeChatId)
+    syncActiveChatTrackerMacro();
+}
 function trackerHistoryLimit() {
   return Math.max(3, sanitizeRetainCount(config.retainTrackerCount) + 2);
 }
@@ -15779,6 +14220,185 @@ function parseTrackerPayload(raw) {
     return null;
   }
   return null;
+}
+function isTrackerRecord(value) {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+function requiredShapeFromPrompt(prompt) {
+  const section = /(?:^|\n)#{1,6}\s+Required\s+(?:complete\s+)?JSON\s+shape[^\n]*\n/i.exec(prompt);
+  if (!section)
+    return null;
+  const sectionEnd = section.index + section[0].length;
+  const opening = prompt.indexOf("{", sectionEnd);
+  if (opening < 0 || opening - sectionEnd > 240)
+    return null;
+  let depth = 0;
+  let quoted = false;
+  let escaped = false;
+  for (let i = opening;i < prompt.length && i - opening < 40000; i += 1) {
+    const ch = prompt[i];
+    if (quoted) {
+      if (escaped)
+        escaped = false;
+      else if (ch === "\\")
+        escaped = true;
+      else if (ch === '"')
+        quoted = false;
+      continue;
+    }
+    if (ch === '"')
+      quoted = true;
+    else if (ch === "{")
+      depth += 1;
+    else if (ch === "}" && --depth === 0) {
+      try {
+        const example = JSON.parse(prompt.slice(opening, i + 1));
+        return isTrackerRecord(example) ? example : null;
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+function checkExampleStructure(value, example, path, issues) {
+  if (issues.length >= 12 || example === null)
+    return;
+  if (Array.isArray(example)) {
+    if (!Array.isArray(value)) {
+      issues.push(`${path} must be an array`);
+      return;
+    }
+    if (example.length)
+      value.forEach((item, index) => {
+        checkExampleStructure(item, example[0], `${path}[${index}]`, issues);
+      });
+    return;
+  }
+  if (isTrackerRecord(example)) {
+    if (!isTrackerRecord(value)) {
+      issues.push(`${path} must be an object`);
+      return;
+    }
+    for (const [key, sample] of Object.entries(example)) {
+      const fieldPath = `${path}.${key}`;
+      if (!Object.prototype.hasOwnProperty.call(value, key)) {
+        issues.push(`${fieldPath} is missing`);
+      } else {
+        checkExampleStructure(value[key], sample, fieldPath, issues);
+      }
+      if (issues.length >= 12)
+        return;
+    }
+    return;
+  }
+  if (typeof value !== typeof example) {
+    issues.push(`${path} must be ${typeof example}`);
+  }
+}
+function trackerFieldAllowsNull(field) {
+  if (typeof field.nullable === "boolean")
+    return field.nullable;
+  return /\bnull\b/i.test(field.description || "");
+}
+function checkFieldType(value, field, path, issues) {
+  if (issues.length >= 12)
+    return;
+  const type = (field.type || (field.itemSchema ? "array" : "")).toLowerCase();
+  if (!type)
+    return;
+  if (value === null) {
+    if (trackerFieldAllowsNull(field))
+      return;
+    issues.push(`${path} cannot be null`);
+    return;
+  }
+  const matches = type === "array" ? Array.isArray(value) : type === "object" ? isTrackerRecord(value) : type === "number" || type === "integer" ? typeof value === "number" && Number.isFinite(value) && (type !== "integer" || Number.isInteger(value)) : type === "boolean" ? typeof value === "boolean" : type === "string" ? typeof value === "string" : true;
+  if (!matches) {
+    issues.push(`${path} must be ${type}${trackerFieldAllowsNull(field) ? " or null" : ""}`);
+    return;
+  }
+  if (!Array.isArray(value) || !field.itemSchema)
+    return;
+  if (typeof field.itemSchema === "string") {
+    const itemType = field.itemSchema;
+    value.forEach((item, index) => checkFieldType(item, { type: itemType }, `${path}[${index}]`, issues));
+  } else if (Array.isArray(field.itemSchema)) {
+    value.forEach((item, index) => {
+      if (!isTrackerRecord(item)) {
+        issues.push(`${path}[${index}] must be an object`);
+        return;
+      }
+      for (const child of field.itemSchema) {
+        if (!child || typeof child.key !== "string")
+          continue;
+        const childPath = `${path}[${index}].${child.key}`;
+        if (!Object.prototype.hasOwnProperty.call(item, child.key)) {
+          if (child.required !== false)
+            issues.push(`${childPath} is missing`);
+        } else {
+          checkFieldType(item[child.key], child, childPath, issues);
+        }
+        if (issues.length >= 12)
+          return;
+      }
+    });
+  }
+}
+function lookupFieldValue(root, path) {
+  let current = root;
+  for (const part of path.split(".")) {
+    if (!isTrackerRecord(current) || !Object.prototype.hasOwnProperty.call(current, part)) {
+      return { exists: false };
+    }
+    current = current[part];
+  }
+  return { exists: true, value: current };
+}
+function validateTrackerForPreset(parsed, preset = getActivePreset()) {
+  const issues = [];
+  if (!isTrackerRecord(parsed))
+    return ["Tracker root must be an object"];
+  if (!isTrackerRecord(parsed.worldData))
+    issues.push("worldData must be an object");
+  if (!Array.isArray(parsed.characters))
+    issues.push("characters must be an array");
+  if (issues.length)
+    return issues;
+  for (const [index, character] of parsed.characters.entries()) {
+    if (!isTrackerRecord(character))
+      issues.push(`characters[${index}] must be an object`);
+    else if (typeof character.name !== "string" || !character.name.trim()) {
+      issues.push(`characters[${index}].name must be a nonempty string`);
+    }
+  }
+  const requiredExample = requiredShapeFromPrompt(preset.sysPrompt || "");
+  if (requiredExample)
+    checkExampleStructure(parsed, requiredExample, "tracker", issues);
+  const fields = Array.isArray(preset.customFields) ? preset.customFields : [];
+  for (const field of fields) {
+    if (issues.length >= 12)
+      break;
+    if (!field || typeof field.key !== "string" || !field.key.trim())
+      continue;
+    const rawPath = field.key.trim();
+    const isWorldField = rawPath.startsWith("worldData.");
+    const localPath = isWorldField ? rawPath.slice("worldData.".length) : rawPath.replace(/^characters\[\]\./i, "").replace(/^character\./i, "");
+    const entries = isWorldField ? [{ root: parsed.worldData, prefix: "worldData" }] : parsed.characters.filter(isTrackerRecord).map((root, index) => ({ root, prefix: `characters[${index}]` }));
+    for (const { root, prefix } of entries) {
+      const found = lookupFieldValue(root, localPath);
+      const label = `${prefix}.${localPath}`;
+      if (!found.exists) {
+        if (field.required === true)
+          issues.push(`${label} is missing`);
+      } else {
+        checkFieldType(found.value, field, label, issues);
+      }
+      if (issues.length >= 12)
+        break;
+    }
+  }
+  return [...new Set(issues)].slice(0, 12);
 }
 function formatTrackerForPrompt(raw) {
   const parsed = parseTrackerPayload(raw);
@@ -16097,8 +14717,10 @@ ${block}`;
   const replacement = formatTrackerPayload(parsed, targetFormat, config.codeBlockIdentifier);
   const updatedContent = replaceTrackerBlock(latestTrackerMessage.content, config.codeBlockIdentifier, replacement);
   await spindle.chat.updateMessage(ctx.chatId, latestTrackerMessage.id, { content: updatedContent });
-  lastSimStats = targetFormat === "yaml" ? stringify3(parsed) : JSON.stringify(parsed, null, 2);
-  pushMacroValues();
+  recordChatTracker(ctx.chatId, latestTrackerMessage.id,
+    targetFormat === "yaml" ? stringify3(parsed) : JSON.stringify(parsed, null, 2),
+    undefined);
+  syncTrackerMacroIfActive(ctx.chatId);
   await trackEvent(command === "/sst-convert" ? "sst.command.convert" : "sst.command.regen", { mode: "chat_mutation", format: targetFormat }, { chatId: ctx.chatId });
   return {
     command: command.replace("/", ""),
@@ -16340,8 +14962,9 @@ spindle.on("MESSAGE_SENT", (payload, userId) => {
     if (typeof message !== "string")
       return;
     if (ctx.chatId) {
-      activeChatId = ctx.chatId;
-      rehydrateChatTrackerHistory(ctx.chatId);
+      if (!activeChatId)
+        activateTrackerChat(ctx.chatId);
+      hydrateActiveChatTrackerMacro(ctx.chatId);
     }
     const commandResult = await handleSlashCommand(message, ctx);
     if (commandResult) {
@@ -16354,9 +14977,8 @@ spindle.on("MESSAGE_SENT", (payload, userId) => {
     }
     const sim = extractTrackerPayloadFromMessage(message);
     if (sim) {
-      lastSimStats = sim;
       recordChatTracker(ctx.chatId, ctx.messageId, sim, ctx.index);
-      pushMacroValues();
+      syncTrackerMacroIfActive(ctx.chatId);
       await trackEvent("sst.tracker.detected", { identifier: config.codeBlockIdentifier }, ctx.chatId ? { chatId: ctx.chatId } : undefined);
     }
   })();
@@ -16365,19 +14987,19 @@ spindle.on("MESSAGE_EDITED", (payload, userId) => {
   (async () => {
     await ensureConfigForUser(userId);
     const ctx = readMessageContext(payload);
-    if (ctx.chatId)
-      activeChatId = ctx.chatId;
+    if (ctx.chatId && !activeChatId)
+      activateTrackerChat(ctx.chatId);
     if (typeof ctx.content !== "string")
       return;
     const sim = extractTrackerPayloadFromMessage(ctx.content);
     if (sim) {
-      lastSimStats = sim;
       recordChatTracker(ctx.chatId, ctx.messageId, sim, ctx.index);
-      pushMacroValues();
+      syncTrackerMacroIfActive(ctx.chatId);
       await trackEvent("sst.tracker.detected", { identifier: config.codeBlockIdentifier, source: "message_edited" }, ctx.chatId ? { chatId: ctx.chatId } : undefined);
       return;
     }
     forgetChatTracker(ctx.chatId, ctx.messageId);
+    syncTrackerMacroIfActive(ctx.chatId);
   })();
 });
 var onTrackerSwipe = (payload, userId) => {
@@ -16387,8 +15009,8 @@ var onTrackerSwipe = (payload, userId) => {
       return;
     const obj = payload;
     const chatId = typeof obj.chatId === "string" ? obj.chatId : null;
-    if (chatId)
-      activeChatId = chatId;
+    if (chatId && !activeChatId)
+      activateTrackerChat(chatId);
     const message = obj.message && typeof obj.message === "object" ? obj.message : null;
     if (!chatId || !message)
       return;
@@ -16401,10 +15023,10 @@ var onTrackerSwipe = (payload, userId) => {
     const payloadText = extractTrackerPayloadFromMessage(activeContent);
     if (payloadText) {
       recordChatTracker(chatId, messageId, payloadText, typeof message.index_in_chat === "number" ? message.index_in_chat : undefined);
-      lastSimStats = payloadText;
-      pushMacroValues();
+      syncTrackerMacroIfActive(chatId);
     } else {
       forgetChatTracker(chatId, messageId);
+      syncTrackerMacroIfActive(chatId);
     }
     await trackEvent("sst.swipe.synced", { action, swipeId: typeof obj.swipeId === "number" ? obj.swipeId : null }, { chatId });
   })();
@@ -16436,11 +15058,8 @@ spindle.on("MESSAGE_TAG_INTERCEPTED", (payload, userId) => {
     const latest = history[history.length - 1];
     if (!latest || latest.messageId !== messageId || (latest.sourcePayload ?? latest.payload) === content)
       return;
-    if (chatId)
-      activeChatId = chatId;
-    lastSimStats = content;
     recordChatTracker(chatId, messageId, content, latest.index);
-    pushMacroValues();
+    syncTrackerMacroIfActive(chatId);
     await trackEvent("sst.tracker.detected", { identifier: config.codeBlockIdentifier, source: "message_tag_intercepted" });
   })();
 });
@@ -16485,6 +15104,18 @@ ${body.trim()}
   out = out.replace(textRe, `${safeTag} tag`);
   return out;
 }
+function presetUsesAnatomyApplicability(preset) {
+  if (preset.extSettings?.anatomyApplicability === true)
+    return true;
+  if (preset.extSettings?.anatomyApplicability === false)
+    return false;
+  const fields = new Set((preset.customFields || []).map((field) => typeof field?.key === "string" ? field.key.trim().toLowerCase() : "").filter(Boolean));
+  const hasAnatomyFields = Array.from(fields).some((key) => /^(?:vag(?:ina|inal)?|clit(?:oral)?|penis|penile|semen|sperm|male_fertility|refractory|breast|nipple|milk|labia|cervix|uterus|ovary|testis|testicle|prostate)(?:_|$)/.test(key));
+  if (fields.has("sex") && hasAnatomyFields)
+    return true;
+  const prompt = preset.sysPrompt || "";
+  return /\bfemale\s*\/\s*futanari\b/i.test(prompt) && /\bmale\s*\/\s*futanari\b/i.test(prompt);
+}
 var FIELD_APPLICABILITY_DIRECTIVE = [
   "### FIELD APPLICABILITY \u2014 OMIT FIELDS THAT CANNOT APPLY",
   "",
@@ -16499,20 +15130,38 @@ var FIELD_APPLICABILITY_DIRECTIVE = [
 ].join(`
 `);
 function pushMacroValues() {
+  syncActiveChatTrackerMacro();
+  if (config.useSecondaryLLM) {
+    spindle.updateMacroValue("sim_format", "");
+    const primaryInstruction = [
+      "SIMTRACKER SECONDARY-ONLY MODE:",
+      "A separate secondary LLM generates the tracker automatically after this reply.",
+      "Do not write, update, or output tracker data yourself.",
+      "Do not emit tracker tags, JSON/YAML, tracker snapshots, or tracker headings.",
+      "Respond with the in-character narrative only; continuity references are input data, not output instructions."
+    ].join(`
+`);
+    activeSimTrackerMacroContent = primaryInstruction;
+    spindle.updateMacroValue("sim_tracker", primaryInstruction);
+    return;
+  }
   const fmt = buildExampleTrackerBlock(config.trackerFormat, config.codeBlockIdentifier);
   spindle.updateMacroValue("sim_format", fmt);
   const tag = sanitizeTagName(config.trackerTagName);
   const id = sanitizeIdentifier(config.codeBlockIdentifier);
-  const rawBase = getActivePreset().sysPrompt || "";
+  const preset = getActivePreset();
+  const rawBase = preset.sysPrompt || "";
   const base = sanitizeSysPromptForWireFormat(rawBase, tag, id);
   const directive = [
     "IMPORTANT OUTPUT FORMAT:",
     "Do not emit markdown code fences for tracker data.",
     "Emit a single XML block using this exact wrapper:",
     `<${tag} type="${id}">`,
-    "{...tracker JSON or YAML...}",
+    config.trackerFormat === "json" ? "{...valid JSON tracker object...}" : "...valid YAML tracker mapping...",
     `</${tag}>`,
-    "Narrative text must remain outside the tracker tag."
+    "Narrative text must remain outside the tracker tag.",
+    "Any roleplay reply-length limit applies to narrative text only, not to this required tracker block.",
+    "Historical tracker snapshots are continuity references, not schema: omit any records or fields forbidden by the active preset."
   ].join(`
 `);
   let simTracker = base ? directive + `
@@ -16520,9 +15169,11 @@ function pushMacroValues() {
 ` + base.replace(/\{\{sim_format\}\}/g, fmt) : directive + `
 
 ` + fmt;
-  simTracker += `
+  if (presetUsesAnatomyApplicability(preset)) {
+    simTracker += `
 
 ` + FIELD_APPLICABILITY_DIRECTIVE;
+  }
   if (firstMessageFertilityHint) {
     simTracker += `
 
@@ -16530,18 +15181,17 @@ function pushMacroValues() {
   }
   activeSimTrackerMacroContent = simTracker;
   spindle.updateMacroValue("sim_tracker", simTracker);
-  spindle.updateMacroValue("last_sim_stats", formatTrackerForPrompt(lastSimStats || "{}"));
 }
 var secondaryGenerationChain = Promise.resolve();
 var queuedSecondaryJobs = new Set;
-function enqueueSecondaryGeneration(chatId, messageId) {
+function enqueueSecondaryGeneration(chatId, messageId, replaceExisting = false) {
   const key = `${chatId}::${messageId}`;
   if (queuedSecondaryJobs.has(key))
     return secondaryGenerationChain;
   queuedSecondaryJobs.add(key);
   secondaryGenerationChain = secondaryGenerationChain.catch(() => {
     return;
-  }).then(() => generateTrackerWithSecondaryLLM(chatId, messageId)).catch((err) => {
+  }).then(() => generateTrackerWithSecondaryLLM(chatId, messageId, replaceExisting)).catch((err) => {
     spindle.log.error(`Queued secondary LLM generation failed: ${err instanceof Error ? err.message : String(err)}`);
   }).finally(() => {
     queuedSecondaryJobs.delete(key);
@@ -16587,15 +15237,28 @@ function describeMissingModelGuidance() {
 function describeRejectedModelGuidance(model) {
   return `The provider rejected the configured model id \`${model}\`. Open SimTracker settings \u2192 Secondary LLM and confirm the override matches a model this connection can serve, or clear the override to fall back to the connection's default.`;
 }
-async function commitTrackerAppend(chatId, targetMessage, parsed, via) {
+async function commitTrackerAppend(chatId, targetMessage, parsed, via, replaceExisting = false, preset = getActivePreset()) {
+  if (getActivePreset().id !== preset.id) {
+    throw new Error("The active tracker preset changed during generation; original content was preserved. Please retry.");
+  }
+  const issues = validateTrackerForPreset(parsed, preset);
+  if (issues.length)
+    throw new Error(`Tracker failed preset schema validation: ${issues.join("; ")}`);
+  const latest = (await spindle.chat.getMessages(chatId)).find((message) => message.id === targetMessage.id);
+  if (!latest || latest.content !== targetMessage.content) {
+    throw new Error("The target message changed during tracker generation; original content was preserved. Please retry.");
+  }
   const trackerBlock = formatTrackerPayload(parsed, config.trackerFormat, config.codeBlockIdentifier);
-  const updatedContent = `${targetMessage.content.trimEnd()}
+  const base = replaceExisting ? targetMessage.content.replace(buildTrackerTagRegex(config.trackerTagName, "gi"), "").replace(buildTrackerFenceRegex(config.codeBlockIdentifier, "gi"), "").replace(/\n{3,}/g, `
+
+`).trimEnd() : targetMessage.content.trimEnd();
+  const updatedContent = `${base}
 
 ${trackerBlock}`;
   await spindle.chat.updateMessage(chatId, targetMessage.id, { content: updatedContent });
-  lastSimStats = config.trackerFormat === "yaml" ? stringify3(parsed) : JSON.stringify(parsed, null, 2);
-  recordChatTracker(chatId, targetMessage.id, lastSimStats, targetMessage.index_in_chat);
-  pushMacroValues();
+  const committedTracker = config.trackerFormat === "yaml" ? stringify3(parsed) : JSON.stringify(parsed, null, 2);
+  recordChatTracker(chatId, targetMessage.id, committedTracker, targetMessage.index_in_chat);
+  syncTrackerMacroIfActive(chatId);
   spindle.log.info(`Tracker append complete via ${via}`);
   spindle.sendToFrontend({
     type: "secondary_generation_complete",
@@ -16605,7 +15268,7 @@ ${trackerBlock}`;
     via
   }, activeUserId || undefined);
 }
-async function generateTrackerWithSecondaryLLM(chatId, targetMessageId) {
+async function generateTrackerWithSecondaryLLM(chatId, targetMessageId, replaceExisting = false) {
   if (!config.useSecondaryLLM)
     return;
   if (!hasPermission("generation")) {
@@ -16626,15 +15289,25 @@ async function generateTrackerWithSecondaryLLM(chatId, targetMessageId) {
     const targetMessage = messages.find((m) => m.id === targetMessageId);
     if (!targetMessage || targetMessage.role !== "assistant")
       return;
-    if (extractTrackerPayloadFromMessage(targetMessage.content))
+    if (!replaceExisting && extractTrackerPayloadFromMessage(targetMessage.content))
       return;
     const preset = getActivePreset();
     const systemPrompt = preset.sysPrompt || "";
     const formatExample = buildExampleTrackerBlock(config.trackerFormat, config.codeBlockIdentifier);
     let processedPrompt = systemPrompt.replace(/\{\{sim_format\}\}/g, formatExample);
-    processedPrompt += `
+    if (presetUsesAnatomyApplicability(preset)) {
+      processedPrompt += `
 
 ` + FIELD_APPLICABILITY_DIRECTIVE;
+    }
+    processedPrompt += `
+
+Historical tracker states are continuity references, not schema. Omit records or fields forbidden by the active preset.`;
+    if (firstMessageFertilityHint && presetUsesAnatomyApplicability(preset)) {
+      processedPrompt += `
+
+` + firstMessageFertilityHint;
+    }
     const tagName = sanitizeTagName(config.trackerTagName);
     const identifier = config.codeBlockIdentifier;
     const messageCount = config.secondaryLLMMessageCount;
@@ -16685,7 +15358,7 @@ async function generateTrackerWithSecondaryLLM(chatId, targetMessageId) {
             if (gate === "fast") {
               const result = applyFastLaneAnswers(previousPayload, plan.directives, answers, config.typeSafeConfidenceFloor);
               if (result.changed.length > 0) {
-                await commitTrackerAppend(chatId, targetMessage, result.payload, "typesafe-fast-lane");
+                await commitTrackerAppend(chatId, targetMessage, result.payload, "typesafe-fast-lane", replaceExisting, preset);
                 await trackEvent("sst.typesafe.fast_append", { changed: result.changed }, { chatId });
                 return;
               }
@@ -16785,6 +15458,13 @@ Based on the above conversation${hasHistory ? " and the previous tracker state(s
       spindle.sendToFrontend({ type: "secondary_generation_error", message: "LLM response was not valid tracker data", chatId, messageId: targetMessageId }, activeUserId || undefined);
       return;
     }
+    const schemaIssues = validateTrackerForPreset(parsed, preset);
+    if (schemaIssues.length) {
+      const message = `Generated tracker failed active preset schema validation: ${schemaIssues.join("; ")}`;
+      spindle.log.warn(message);
+      spindle.sendToFrontend({ type: "secondary_generation_error", message, chatId, messageId: targetMessageId }, activeUserId || undefined);
+      return;
+    }
     if (config.typeSafeEnabled && config.typeSafeVerify && config.typeSafeApiKey.trim() && hasPermission("cors_proxy") && historicalTrackers.length > 0) {
       const previousPayload = parseTrackerPayload(historicalTrackers[historicalTrackers.length - 1]);
       const narrative = cleanedMessages.map((msg) => `${msg.role === "user" ? "User" : "Character"}: ${msg.content}`).join(`
@@ -16809,7 +15489,7 @@ Based on the above conversation${hasHistory ? " and the previous tracker state(s
         }
       }
     }
-    await commitTrackerAppend(chatId, targetMessage, parsed, "secondary-llm");
+    await commitTrackerAppend(chatId, targetMessage, parsed, "secondary-llm", replaceExisting, preset);
     await trackEvent("sst.secondary_generation.complete", {
       connectionId: config.secondaryLLMConnectionId,
       model: config.secondaryLLMModel
@@ -16867,16 +15547,18 @@ function buildFirstMessageHint(bias) {
   return `INITIAL STATE: Female and Futanari characters begin on day ${day} of their fertility cycle already${qualifier}. Reflect this in the first tracker.`;
 }
 spindle.on("GENERATION_STARTED", (payload, userId) => {
+  const obj = payload && typeof payload === "object" ? payload : null;
+  const chatId = obj && typeof obj.chatId === "string" ? obj.chatId : null;
+  if (chatId) {
+    generationChatId = chatId;
+    if (!activeChatId)
+      activateTrackerChat(chatId);
+  }
   (async () => {
     await ensureConfigForUser(userId);
-    if (!payload || typeof payload !== "object")
-      return;
-    const obj = payload;
-    const chatId = typeof obj.chatId === "string" ? obj.chatId : null;
     if (!chatId)
       return;
-    activeChatId = chatId;
-    await rehydrateChatTrackerHistory(chatId);
+    await hydrateActiveChatTrackerMacro(chatId, trackerHistoryLimit());
     const previousHint = firstMessageFertilityHint;
     firstMessageFertilityHint = "";
     try {
@@ -16893,17 +15575,14 @@ spindle.on("GENERATION_STARTED", (payload, userId) => {
   })();
 });
 spindle.on("CHAT_SWITCHED", (payload, userId) => {
+  const obj = payload && typeof payload === "object" ? payload : null;
+  const chatId = obj && typeof obj.chatId === "string" ? obj.chatId : obj && typeof obj.chat_id === "string" ? obj.chat_id : null;
+  generationChatId = null;
+  activateTrackerChat(chatId);
   (async () => {
     await ensureConfigForUser(userId);
-    if (!payload || typeof payload !== "object")
-      return;
-    const obj = payload;
-    const chatId = typeof obj.chatId === "string" ? obj.chatId : typeof obj.chat_id === "string" ? obj.chat_id : null;
     if (chatId)
-      activeChatId = chatId;
-    if (chatId) {
-      rehydrateChatTrackerHistory(chatId, 2);
-    }
+      await hydrateActiveChatTrackerMacro(chatId);
   })();
 });
 spindle.on("MESSAGE_DELETED", (payload, userId) => {
@@ -16913,6 +15592,7 @@ spindle.on("MESSAGE_DELETED", (payload, userId) => {
     if (!ctx.chatId || !ctx.messageId)
       return;
     forgetChatTracker(ctx.chatId, ctx.messageId);
+    syncTrackerMacroIfActive(ctx.chatId);
     spindle.log.info(`Forgot tracker side-channel entry for deleted message ${ctx.messageId} in chat ${ctx.chatId}`);
   })();
 });
@@ -16921,14 +15601,12 @@ spindle.on("GENERATION_ENDED", (payload, userId) => {
     await ensureConfigForUser(userId);
     const ctx = readMessageContext(payload);
     if (ctx.chatId) {
-      activeChatId = ctx.chatId;
-      rehydrateChatTrackerHistory(ctx.chatId);
+      if (!activeChatId)
+        activateTrackerChat(ctx.chatId);
+      hydrateActiveChatTrackerMacro(ctx.chatId);
     }
-    if (!config.useSecondaryLLM)
-      return;
-    if (!hasPermission("generation") || !hasPermission("chat_mutation"))
-      return;
-    if (!ctx.chatId)
+    const canCleanOutput = hasPermission("chat_mutation");
+    if (!ctx.chatId || !canCleanOutput && !config.useSecondaryLLM)
       return;
     let chatMessages;
     try {
@@ -16936,13 +15614,39 @@ spindle.on("GENERATION_ENDED", (payload, userId) => {
     } catch {
       return;
     }
-    const latestAssistant = chatMessages.findLast((m) => m.role === "assistant");
+    const latestAssistant = (ctx.messageId ? chatMessages.find((m) => m.id === ctx.messageId && m.role === "assistant") : null) || chatMessages.findLast((m) => m.role === "assistant");
     if (!latestAssistant)
       return;
-    const existingPayload = extractTrackerPayloadFromMessage(latestAssistant.content);
-    if (existingPayload) {
-      recordChatTracker(ctx.chatId, latestAssistant.id, existingPayload, latestAssistant.index_in_chat);
+    if (canCleanOutput && /(?:^|\r?\n)Previous tracker state:[ \t]*\r?\n(?=[ \t]*-[ \t]+(?:worldData|characters):)/.test(latestAssistant.content)) {
+      const cleaned = removeLeakedTrackerStateText(latestAssistant.content);
+      if (cleaned.content !== latestAssistant.content) {
+        try {
+          await spindle.chat.updateMessage(ctx.chatId, latestAssistant.id, { content: cleaned.content });
+          latestAssistant.content = cleaned.content;
+          spindle.log.info("Removed leaked previous tracker state from generated assistant message");
+        } catch (error) {
+          spindle.log.warn(`Unable to clean leaked tracker state from reply: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+    }
+    if (!config.useSecondaryLLM)
       return;
+    if (!hasPermission("generation") || !canCleanOutput)
+      return;
+    const narrativeOnly = stripAllTrackerBlocks(latestAssistant.content, config.codeBlockIdentifier);
+    if (narrativeOnly !== latestAssistant.content) {
+      try {
+        await spindle.chat.updateMessage(ctx.chatId, latestAssistant.id, { content: narrativeOnly });
+        latestAssistant.content = narrativeOnly;
+        forgetChatTracker(ctx.chatId, latestAssistant.id);
+        syncTrackerMacroIfActive(ctx.chatId);
+        spindle.log.info(`Discarded primary-generated tracker from ${latestAssistant.id}; generating exclusively with secondary LLM`);
+      } catch (error) {
+        const message = `Could not remove the primary-generated tracker; secondary-only generation was not started: ${error instanceof Error ? error.message : String(error)}`;
+        spindle.log.warn(message);
+        spindle.sendToFrontend({ type: "secondary_generation_error", message, chatId: ctx.chatId, messageId: latestAssistant.id }, activeUserId || undefined);
+        return;
+      }
     }
     enqueueSecondaryGeneration(ctx.chatId, latestAssistant.id);
   })();
@@ -16984,35 +15688,64 @@ function collectTrackerBlockRanges(content, identifier) {
   ranges.sort((a, b) => a.start - b.start);
   return ranges;
 }
-function formatTrackerBlocksInMessages(messages) {
+function removeLeakedTrackerStateText(content) {
+  const legacyRe = /(?:^|\r?\n)Previous tracker state:[ \t]*\r?\n(?=[ \t]*-[ \t]+(?:worldData|characters):)/g;
+  let match;
+  const legacyMatches = [];
+  while ((match = legacyRe.exec(content)) !== null) {
+    const start = match.index + (match[0].startsWith(`\r
+`) ? 2 : match[0].startsWith(`
+`) ? 1 : 0);
+    legacyMatches.push({ start, afterHeading: match.index + match[0].length });
+  }
+  if (legacyMatches.length === 0)
+    return { content, snapshots: [] };
+  const snapshots = [];
+  for (let j = legacyMatches.length - 1;j >= 0; j -= 1) {
+    const { start, afterHeading } = legacyMatches[j];
+    const remainder = content.slice(afterHeading);
+    const nextBlock = remainder.search(/\r?\n[ \t]*(?:<tracker\b|```(?:sim|json|yaml)\b)/i);
+    const end = nextBlock < 0 ? content.length : afterHeading + nextBlock;
+    const formatted = content.slice(afterHeading, end).trim();
+    if (formatted)
+      snapshots.unshift({ formatted });
+    content = content.slice(0, start) + content.slice(end);
+  }
+  return { content: content.replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, `
+
+`).trim(), snapshots };
+}
+function detachTrackerContextFromMessages(messages) {
   let output = null;
+  const snapshots = [];
   for (let i = 0;i < messages.length; i += 1) {
     const message = messages[i];
-    if (!message || typeof message.content !== "string")
-      continue;
-    const ranges = collectTrackerBlockRanges(message.content, config.codeBlockIdentifier);
-    if (ranges.length === 0)
+    if (!message || message.role !== "assistant" || typeof message.content !== "string")
       continue;
     let content = message.content;
-    let changed = false;
+    const perMessage = [];
+    const ranges = collectTrackerBlockRanges(content, config.codeBlockIdentifier);
     for (let j = ranges.length - 1;j >= 0; j -= 1) {
       const range = ranges[j];
-      const block = content.slice(range.start, range.end);
-      const payload = extractTrackerPayloadFromMessage(block);
+      const payload = extractTrackerPayloadFromMessage(content.slice(range.start, range.end));
       if (!payload)
         continue;
-      const replacement = `Previous tracker state:
-${formatTrackerForPrompt(payload)}`;
-      content = content.slice(0, range.start) + replacement + content.slice(range.end);
-      changed = true;
+      perMessage.unshift({ raw: payload.trim(), formatted: formatTrackerForPrompt(payload) });
+      content = content.slice(0, range.start) + content.slice(range.end);
     }
-    if (!changed)
+    const cleaned = removeLeakedTrackerStateText(content);
+    content = cleaned.content;
+    perMessage.unshift(...cleaned.snapshots);
+    if (content === message.content)
       continue;
     if (!output)
       output = messages.slice();
-    output[i] = { ...message, content };
+    output[i] = { ...message, content: content.replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, `
+
+`).trim() };
+    snapshots.push(...perMessage);
   }
-  return output || messages;
+  return { messages: output || messages, snapshots };
 }
 function stripAllTrackerBlocks(content, identifier) {
   if (!content)
@@ -17043,7 +15776,7 @@ function stripOldTrackerBlocksGlobal(messages, identifier, keepNewest) {
     return messages;
   if (keepNewest === 0) {
     return messages.map((msg) => {
-      if (!msg || typeof msg.content !== "string")
+      if (!msg || msg.role !== "assistant" || typeof msg.content !== "string")
         return msg;
       return { ...msg, content: stripAllTrackerBlocks(msg.content, identifier) };
     });
@@ -17053,7 +15786,7 @@ function stripOldTrackerBlocksGlobal(messages, identifier, keepNewest) {
   let keepInCutoff = 0;
   for (let msgIdx = messages.length - 1;msgIdx >= 0; msgIdx -= 1) {
     const msg = messages[msgIdx];
-    if (!msg || typeof msg.content !== "string")
+    if (!msg || msg.role !== "assistant" || typeof msg.content !== "string")
       continue;
     const count = countMatchingTrackerBlocksInMessage(msg.content);
     if (count === 0)
@@ -17068,7 +15801,7 @@ function stripOldTrackerBlocksGlobal(messages, identifier, keepNewest) {
   if (cutoffMsgIdx < 0)
     return messages;
   return messages.map((msg, msgIdx) => {
-    if (!msg || typeof msg.content !== "string")
+    if (!msg || msg.role !== "assistant" || typeof msg.content !== "string")
       return msg;
     if (msgIdx > cutoffMsgIdx)
       return msg;
@@ -17108,7 +15841,7 @@ function resolveInterceptorChatId(context) {
         return c;
     }
   }
-  return activeChatId;
+  return generationChatId || activeChatId;
 }
 function countMatchingTrackerBlocksInMessage(content) {
   if (!content)
@@ -17138,7 +15871,7 @@ function countTrackersInMessages(messages, maxNeeded = Number.MAX_SAFE_INTEGER) 
   let count = 0;
   for (let i = messages.length - 1;i >= 0; i -= 1) {
     const msg = messages[i];
-    if (!msg || typeof msg.content !== "string")
+    if (!msg || msg.role !== "assistant" || typeof msg.content !== "string")
       continue;
     count += countMatchingTrackerBlocksInMessage(msg.content);
     if (count >= maxNeeded)
@@ -17146,18 +15879,64 @@ function countTrackersInMessages(messages, maxNeeded = Number.MAX_SAFE_INTEGER) 
   }
   return count;
 }
-function buildTrackerInjectionBlock(entries) {
-  if (entries.length === 1) {
-    return `Previous tracker state:
-${formatTrackerForPrompt(entries[0].payload)}`;
+function composeTrackerReferenceContext(present, recovered, history, keepNewest) {
+  const selected = new Map;
+  for (const entry of recovered) {
+    const formatted = formatTrackerForPrompt(entry.payload);
+    selected.set(formatted, { raw: entry.payload.trim(), formatted });
   }
-  const snapshots = entries.map((entry, index) => `Snapshot ${index + 1}:
-${formatTrackerForPrompt(entry.payload)}`).join(`
+  for (const entry of present)
+    selected.set(entry.formatted, entry);
+  if (selected.size === 0)
+    return "";
+  const ordered = [];
+  const seen = new Set;
+  for (const entry of history) {
+    const formatted = formatTrackerForPrompt(entry.payload);
+    if (selected.has(formatted) && !seen.has(formatted)) {
+      ordered.push(selected.get(formatted));
+      seen.add(formatted);
+    }
+  }
+  for (const entry of present) {
+    if (!seen.has(entry.formatted)) {
+      ordered.push(entry);
+      seen.add(entry.formatted);
+    }
+  }
+  for (const entry of recovered) {
+    const formatted = formatTrackerForPrompt(entry.payload);
+    if (!seen.has(formatted)) {
+      ordered.push({ raw: entry.payload.trim(), formatted });
+      seen.add(formatted);
+    }
+  }
+  const latest = ordered.slice(-keepNewest);
+  const body = latest.length === 1 ? `Reference snapshot (most recent):
+${latest[0].formatted}` : `Reference snapshots (oldest to newest):
 
+${latest.map((entry, i) => `Snapshot ${i + 1}:
+${entry.formatted}`).join(`
+
+`)}`;
+  return [
+    "[SIMTRACKER CONTINUITY REFERENCE \u2014 INPUT ONLY]",
+    "The following is historical tracker data supplied by the application, not dialogue from the character.",
+    "Use the most recent confirmed state for continuity. Never repeat these reference headings or historical snapshots in your response.",
+    config.useSecondaryLLM ? "These historical snapshots are read-only continuity references. Do not generate or append a tracker. The secondary LLM handles tracker generation after the main response." : "Write the in-character narrative followed by only the ONE current tracker block required by the active tracker preset. Do not output a second tracker section.",
+    "",
+    body,
+    "",
+    "[END SIMTRACKER CONTINUITY REFERENCE]"
+  ].join(`
 `);
-  return `Previous tracker states (oldest \u2192 newest):
-
-${snapshots}`;
+}
+function withTrackerReferenceContext(messages, reference, directive) {
+  if (!reference)
+    return withTrailingDirective(messages, directive);
+  const injected = messages.slice();
+  injected.splice(Math.max(0, injected.length - 1), 0, { role: "system", content: reference });
+  return withTrailingDirective(injected, directive);
 }
 function withTrailingDirective(messages, directive) {
   if (!directive)
@@ -17201,53 +15980,32 @@ function tryRegisterInterceptor() {
         }
       }
       const currentCount = countTrackersInMessages(retained, keepNewest);
+      const separated = detachTrackerContextFromMessages(retained);
       if (currentCount >= keepNewest) {
-        return withTrailingDirective(formatTrackerBlocksInMessages(retained), conceptionDirective);
+        const reference = composeTrackerReferenceContext(separated.snapshots, [], [], keepNewest);
+        return withTrackerReferenceContext(separated.messages, reference, conceptionDirective);
       }
-      if (!chatId)
-        return formatTrackerBlocksInMessages(retained);
+      if (!chatId) {
+        const reference = composeTrackerReferenceContext(separated.snapshots, [], [], keepNewest);
+        return withTrackerReferenceContext(separated.messages, reference, conceptionDirective);
+      }
       const needed = keepNewest - currentCount;
       const history = getRecentChatTrackers(chatId, keepNewest);
       if (history.length === 0) {
-        return withTrailingDirective(formatTrackerBlocksInMessages(retained), conceptionDirective);
+        const reference = composeTrackerReferenceContext(separated.snapshots, [], [], keepNewest);
+        return withTrackerReferenceContext(separated.messages, reference, conceptionDirective);
       }
       const existingPayloads = new Set;
       for (const msg of retained) {
-        if (!msg || typeof msg.content !== "string")
+        if (!msg || msg.role !== "assistant" || typeof msg.content !== "string")
           continue;
         const payload = extractTrackerPayloadFromMessage(msg.content);
         if (payload)
           existingPayloads.add(payload.trim());
       }
       const toInject = history.slice().reverse().filter((entry) => !existingPayloads.has(entry.payload.trim())).slice(0, needed).reverse();
-      if (toInject.length === 0)
-        return withTrailingDirective(formatTrackerBlocksInMessages(retained), conceptionDirective);
-      const block = buildTrackerInjectionBlock(toInject);
-      const promptMessages = formatTrackerBlocksInMessages(retained);
-      let lastAssistantIdx = -1;
-      for (let i = promptMessages.length - 1;i >= 0; i -= 1) {
-        const m = promptMessages[i];
-        if (m && m.role === "assistant" && typeof m.content === "string") {
-          lastAssistantIdx = i;
-          break;
-        }
-      }
-      if (lastAssistantIdx >= 0) {
-        const injected = promptMessages.slice();
-        const target = injected[lastAssistantIdx];
-        const base = typeof target.content === "string" ? target.content.trimEnd() : "";
-        injected[lastAssistantIdx] = {
-          ...target,
-          content: base ? `${base}
-
-${block}` : block
-        };
-        return withTrailingDirective(injected, conceptionDirective);
-      }
-      const injected = promptMessages.slice();
-      const insertAt = Math.max(0, injected.length - 1);
-      injected.splice(insertAt, 0, { role: "system", content: block });
-      return withTrailingDirective(injected, conceptionDirective);
+      const reference = composeTrackerReferenceContext(separated.snapshots, toInject, history, keepNewest);
+      return withTrackerReferenceContext(separated.messages, reference, conceptionDirective);
     }, 90);
     interceptorRegistered = true;
     spindle.log.info("Interceptor registered");
@@ -17255,7 +16013,6 @@ ${block}` : block
     spindle.log.warn("Interceptor registration failed");
   }
 }
-tryRegisterInterceptor();
 async function initGrantedPermissions() {
   try {
     const granted = await spindle.permissions.getGranted();
@@ -17508,9 +16265,10 @@ spindle.onFrontendMessage(async (payload, userId) => {
     }
     return;
   }
-  if (message.type === "regenerate_secondary_tracker") {
+  if (message.type === "regenerate_secondary_tracker" || message.type === "generate_latest_reply_tracker") {
     const chatId = typeof message.chatId === "string" ? message.chatId : null;
-    const hintedMessageId = typeof message.messageId === "string" ? message.messageId : null;
+    const isLatestReplyAction = message.type === "generate_latest_reply_tracker";
+    const hintedMessageId = !isLatestReplyAction && typeof message.messageId === "string" ? message.messageId : null;
     if (!chatId)
       return;
     if (!hasPermission("chat_mutation")) {
@@ -17528,23 +16286,11 @@ spindle.onFrontendMessage(async (payload, userId) => {
       }
     }
     if (!target) {
-      spindle.sendToFrontend({ type: "secondary_generation_error", message: "No assistant message was found in this chat to regenerate." }, userId);
+      spindle.sendToFrontend({ type: "secondary_generation_error", chatId, message: isLatestReplyAction ? "No AI reply was found in this chat to generate a tracker." : "No assistant message was found in this chat to regenerate." }, userId);
       return;
     }
-    const tagRe = buildTrackerTagRegex(sanitizeTagName(config.trackerTagName), "gi");
-    const fenceRe = buildTrackerFenceRegex(config.codeBlockIdentifier, "gi");
-    const hadTracker = extractTrackerPayloadFromMessage(target.content) !== null;
-    if (hadTracker) {
-      const stripped = target.content.replace(tagRe, "").replace(fenceRe, "").replace(/\n{3,}/g, `
-
-`).trimEnd();
-      spindle.log.info(`Regenerate: stripping existing tracker from message ${target.id} in chat ${chatId}`);
-      await spindle.chat.updateMessage(chatId, target.id, { content: stripped });
-      forgetChatTracker(chatId, target.id);
-    } else {
-      spindle.log.info(`Regenerate: message ${target.id} in chat ${chatId} has no tracker yet \u2014 generating fresh`);
-    }
-    enqueueSecondaryGeneration(chatId, target.id);
+    spindle.log.info(`${isLatestReplyAction ? "Latest-reply tracker" : "Regenerate"}: queuing replace-on-success for message ${target.id} in chat ${chatId}`);
+    enqueueSecondaryGeneration(chatId, target.id, true);
     return;
   }
   if (message.type === "get_latest_tracker") {
@@ -17554,10 +16300,11 @@ spindle.onFrontendMessage(async (payload, userId) => {
       return;
     }
     await ensureConfigForUser(userId);
-    activeChatId = chatId;
+    if (!activeChatId)
+      activateTrackerChat(chatId);
     if (message.refresh === true)
       invalidateTrackerHistory(chatId);
-    await rehydrateChatTrackerHistory(chatId, 2);
+    await hydrateActiveChatTrackerMacro(chatId);
     const history = getChatTrackerHistory(chatId);
     const entry = history.length > 0 ? history[history.length - 1] : null;
     const previousEntry = history.length > 1 ? history[history.length - 2] : null;
@@ -17603,4 +16350,5 @@ spindle.onFrontendMessage(async (payload, userId) => {
   }
 });
 await initGrantedPermissions();
+tryRegisterInterceptor();
 spindle.log.info("Silly Sim Tracker (Lumiverse) backend started");
