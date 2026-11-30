@@ -1,4 +1,6 @@
-> **Customized build (v1.5.2-secondaryonly.1):** Enabling Secondary LLM Generation now makes it **secondary-only**. The main RP model is instructed to write only narrative; the secondary LLM generates the tracker after every completed reply. If an older RP prompt still causes the main model to emit a tracker, the extension discards it and replaces it from the secondary LLM. If the secondary call fails, no malformed tracker is appended. For strict one-full-secondary-call-per-reply operation, keep optional TypeSafe Quick Appends disabled. Turning secondary generation off restores primary tracker generation.
+> **Customized build (v1.5.3):** Enabling Secondary LLM Generation now makes it **secondary-only**. The main RP model is instructed to write only narrative; the secondary LLM generates the tracker after every successfully completed assistant reply. If an older RP prompt still causes the main model to emit a tracker, the extension discards it and replaces it from the secondary LLM. If the secondary call fails, no malformed tracker is appended. For strict one-full-secondary-call-per-reply operation, keep optional TypeSafe Quick Appends disabled. Turning secondary generation off restores primary tracker generation.
+
+> **v1.5.3:** Automatic tracker generation now ignores impersonation, failed generations, and events without a valid assistant message ID. Manual tracker actions are unchanged.
 
 # Silly Sim Tracker
 

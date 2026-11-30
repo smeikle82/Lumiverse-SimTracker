@@ -15597,6 +15597,9 @@ spindle.on("MESSAGE_DELETED", (payload, userId) => {
   })();
 });
 spindle.on("GENERATION_ENDED", (payload, userId) => {
+  const event = payload && typeof payload === "object" ? payload : null;
+  if (!event || event.generationType === "impersonate" || event.impersonateDraft === true || event.error || event.errorCode || event.errorMessage || typeof event.messageId !== "string" || !event.messageId.trim())
+    return;
   (async () => {
     await ensureConfigForUser(userId);
     const ctx = readMessageContext(payload);
@@ -15614,7 +15617,7 @@ spindle.on("GENERATION_ENDED", (payload, userId) => {
     } catch {
       return;
     }
-    const latestAssistant = (ctx.messageId ? chatMessages.find((m) => m.id === ctx.messageId && m.role === "assistant") : null) || chatMessages.findLast((m) => m.role === "assistant");
+    const latestAssistant = chatMessages.find((m) => m.id === event.messageId && m.role === "assistant");
     if (!latestAssistant)
       return;
     if (canCleanOutput && /(?:^|\r?\n)Previous tracker state:[ \t]*\r?\n(?=[ \t]*-[ \t]+(?:worldData|characters):)/.test(latestAssistant.content)) {

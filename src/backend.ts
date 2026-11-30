@@ -2858,6 +2858,12 @@ spindle.on("MESSAGE_DELETED", (payload: unknown, userId?: string) => {
 });
 
 spindle.on("GENERATION_ENDED", (payload: unknown, userId?: string) => {
+  // Only a successful, persisted assistant generation may change a tracker.
+  // Impersonation drafts have no messageId; persisted impersonations are user messages.
+  const event = payload && typeof payload === "object" ? payload as Record<string, unknown> : null;
+  if (!event || event.generationType === "impersonate" || event.impersonateDraft === true
+    || event.error || event.errorCode || event.errorMessage
+    || typeof event.messageId !== "string" || !event.messageId.trim()) return;
   void (async () => {
     await ensureConfigForUser(userId);
     const ctx = readMessageContext(payload);
@@ -2876,9 +2882,7 @@ spindle.on("GENERATION_ENDED", (payload: unknown, userId?: string) => {
       return;
     }
 
-    const latestAssistant = (ctx.messageId
-      ? chatMessages.find((m) => m.id === ctx.messageId && m.role === "assistant")
-      : null) || chatMessages.findLast((m) => m.role === "assistant");
+    const latestAssistant = chatMessages.find((m) => m.id === event.messageId && m.role === "assistant");
     if (!latestAssistant) return;
 
     // Defensive post-generation fallback. A model can still hallucinate the
