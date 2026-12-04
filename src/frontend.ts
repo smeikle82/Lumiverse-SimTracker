@@ -34,6 +34,7 @@ type TrackerConfig = {
   userPresets: TemplatePreset[];
   inlinePacks: Array<Record<string, unknown>>;
   useSecondaryLLM: boolean;
+  showManualTrackerButton: boolean;
   secondaryLLMConnectionId: string;
   secondaryLLMModel: string;
   secondaryLLMMessageCount: number;
@@ -72,6 +73,7 @@ const DEFAULT_CONFIG: TrackerConfig = {
   userPresets: [],
   inlinePacks: [],
   useSecondaryLLM: false,
+  showManualTrackerButton: true,
   secondaryLLMConnectionId: "",
   secondaryLLMModel: "",
   secondaryLLMMessageCount: 5,
@@ -737,6 +739,7 @@ const PANEL_HTML = `
         <label>Context Messages<input id="sst-lumi-llm-msgcount" type="number" min="1" max="50" value="5" /></label>
         <label>Temperature<input id="sst-lumi-llm-temp" type="number" min="0" max="2" step="0.1" value="0.7" /></label>
         <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-strip" type="checkbox" checked />Strip structural HTML from context</label>
+        <label class="sst-lumi-checkbox"><input id="sst-lumi-manual-button" type="checkbox" />Show manual tracker button in chat</label>
         <button id="sst-lumi-llm-regenerate" type="button" class="sst-lumi-llm-regenerate" disabled>Regenerate Last Tracker</button>
         <button id="sst-lumi-llm-latest-reply" type="button" class="sst-lumi-llm-regenerate" disabled>Generate Tracker for Latest Reply</button>
         <div id="sst-lumi-llm-status" class="sst-lumi-llm-status"></div>
@@ -811,6 +814,10 @@ const PANEL_CSS = `
   @keyframes sst-tracker-generating-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
   .sst-lumi-llm-regenerate { font-size: 11px; padding: 5px 10px; border: 1px solid var(--lumiverse-border); border-radius: 8px; background: var(--lumiverse-fill-subtle); color: var(--lumiverse-text); cursor: pointer; width: fit-content; }
   .sst-lumi-llm-regenerate:disabled { opacity: 0.5; cursor: not-allowed; }
+  .sst-drawer-config .sst-lumi-panel, .sst-lumi-panel.sst-drawer-config { max-height: none; box-shadow: none; border: 0; }
+  .sst-chat-action { display: flex; justify-content: flex-end; margin: 4px 8px 8px; }
+  .sst-chat-action button { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 7px 11px; }
+  .sst-chat-action button svg { pointer-events: none; }
   .sst-lumi-llm-status { font-size: 11px; color: var(--lumiverse-text-muted); min-height: 16px; }
   .sst-lumi-llm-status.sst-generating { color: var(--lumiverse-accent, #7c6aef); }
   .sst-lumi-llm-status.sst-error { color: #ff6b6b; }
@@ -1606,9 +1613,72 @@ export function setup(ctx: SpindleFrontendContext) {
   let modelCombobox: SpindleModelComboboxHandle | null = null;
   let currentChatId: string | null = null;
   let manualTrackerAction: { chatId: string; kind: "last-tracker" | "latest-reply" } | null = null;
+  let latestAssistantId: string | null = null;
+  let latestAssistantTracked = false;
+  let manualMount: Element | null = null;
+  let manualMountChat: string | null = null;
+  let manualMountId: string | null = null;
+  let manualRetry = false;
+  const narrativeBusy = new Set<string>();
+  const secondaryBusy = new Set<string>();
+  const detachManualButton = () => {
+    if (manualMount) ctx.dom.uninject(manualMount);
+    manualMount = null;
+    manualMountChat = null;
+    manualMountId = null;
+  };
+  const canShowManualButton = () => configReady && config.showManualTrackerButton &&
+    config.useSecondaryLLM && ["generation", "chat_mutation", "generation_parameters"].every(p => grantedPermissions.includes(p));
+  const manualBusy = (chatId: string) => narrativeBusy.has(chatId) || secondaryBusy.has(chatId) ||
+    manualTrackerAction?.chatId === chatId || latestTrackerRequestsInFlight.has(chatId);
+  const refreshManualButton = () => {
+    const chatId = currentChatId, id = latestAssistantId;
+    if (!canShowManualButton() || !chatId || !id) { detachManualButton(); return; }
+    if (manualMount && (manualMountChat !== chatId || manualMountId !== id)) detachManualButton();
+    if (!manualMount) {
+      const messageNode = ctx.dom.findMessageElement(id);
+      if (!messageNode) return;
+      manualMount = ctx.dom.inject(messageNode, '<div class="sst-chat-action"><button type="button" class="sst-lumi-llm-regenerate"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 8a7 7 0 0 1 12-2l2 6M4 12l2 6a7 7 0 0 0 12-2"/></svg><span></span></button></div>', "beforeend");
+      manualMountChat = chatId;
+      manualMountId = id;
+      const button = manualMount.querySelector<HTMLButtonElement>("button");
+      if (!button) { detachManualButton(); return; }
+      button.addEventListener("click", () => {
+        if (!canShowManualButton() || currentChatId !== chatId || latestAssistantId !== id || manualBusy(chatId)) return;
+        // Reject stale clicks at the backend too; never target a different reply silently.
+        manualTrackerAction = { chatId, kind: "latest-reply" };
+        manualRetry = false;
+        setLLMStatus("Generating tracker for the latest AI reply...", "generating");
+        refreshManualButton();
+        ctx.sendToBackend({ type: "generate_latest_reply_tracker", chatId, expectedLatestMessageId: id });
+      });
+    }
+    const button = manualMount.querySelector<HTMLButtonElement>("button");
+    if (!button) return;
+    const generating = secondaryBusy.has(chatId) || manualTrackerAction?.chatId === chatId;
+    const label = generating ? "Generating Tracker…" : manualRetry ? "Retry Tracker" :
+      latestAssistantTracked ? "Regenerate Tracker" : "Generate Tracker";
+    button.disabled = manualBusy(chatId);
+    const span = button.querySelector("span");
+    if (span) span.textContent = label;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+  };
+
 
   const removePanelStyle = ctx.dom.addStyle(PANEL_CSS);
-  const mountRoot = ctx.ui.mount("settings_extensions");
+  let configDrawer: ReturnType<typeof ctx.ui.registerDrawerTab> | null = null;
+  try {
+    configDrawer = ctx.ui.registerDrawerTab({
+      id: "settings", title: "SimTracker", shortName: "Tracker",
+      description: "Configure tracker templates and secondary generation",
+      keywords: ["tracker", "sim", "generation", "templates"],
+      iconSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
+    });
+  } catch {
+    // Older hosts may not support drawer registration.
+  }
+  const mountRoot = configDrawer?.root || ctx.ui.mount("settings_extensions");
 
   // Defensive cleanup: if a previous hot/reload cycle left stale panels,
   // remove them before injecting a fresh instance.
@@ -1616,6 +1686,7 @@ export function setup(ctx: SpindleFrontendContext) {
   stalePanels.forEach((node) => node.remove());
 
   panelRoot = ctx.dom.inject(mountRoot, PANEL_HTML, "beforeend");
+  if (configDrawer) panelRoot.classList.add("sst-drawer-config");
   renderCapabilities([], [], null);
   mountTemplateOptions(config);
 
@@ -1683,6 +1754,7 @@ export function setup(ctx: SpindleFrontendContext) {
   const hasPermission = (name: string): boolean => grantedPermissions.includes(name);
 
   const updateRegenerateButton = () => {
+    refreshManualButton();
     const trackedBtn = byId<HTMLButtonElement>("sst-lumi-llm-regenerate");
     const latestReplyBtn = byId<HTMLButtonElement>("sst-lumi-llm-latest-reply");
     const llmAvailable =
@@ -1797,6 +1869,8 @@ export function setup(ctx: SpindleFrontendContext) {
     const llmTemp = byId<HTMLInputElement>("sst-lumi-llm-temp");
     const llmStrip = byId<HTMLInputElement>("sst-lumi-llm-strip");
     if (llmEnable) llmEnable.checked = config.useSecondaryLLM;
+    const manualButtonSetting = byId<HTMLInputElement>("sst-lumi-manual-button");
+    if (manualButtonSetting) manualButtonSetting.checked = config.showManualTrackerButton;
     if (llmMsgCount) llmMsgCount.value = String(config.secondaryLLMMessageCount);
     if (llmTemp) llmTemp.value = String(config.secondaryLLMTemperature);
     if (llmStrip) llmStrip.checked = config.secondaryLLMStripHTML;
@@ -2260,6 +2334,7 @@ export function setup(ctx: SpindleFrontendContext) {
     const requestId = ++trackerRequestId;
     latestTrackerRequestsInFlight.set(chatId, { requestId, revision: trackerSelectionRevision });
     awaitingLatestTrackerChatId = chatId;
+    refreshManualButton();
     ctx.sendToBackend({ type: "get_latest_tracker", chatId, requestId, refresh });
   };
 
@@ -2352,6 +2427,7 @@ export function setup(ctx: SpindleFrontendContext) {
     }
     if (obj?.type === "secondary_generation_started") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
+      if (responseChatId) secondaryBusy.add(responseChatId);
       if (!isActivityForActiveChat(responseChatId)) return;
       const kind = manualTrackerAction?.chatId === responseChatId ? manualTrackerAction.kind : null;
       setLLMStatus(kind === "latest-reply" ? "Generating tracker for latest AI reply..."
@@ -2360,10 +2436,12 @@ export function setup(ctx: SpindleFrontendContext) {
       setStatus("Secondary LLM generating...");
       const startedId = typeof obj.messageId === "string" ? obj.messageId : null;
       if (startedId) showGeneratingIndicator(startedId);
+      refreshManualButton();
       return;
     }
     if (obj?.type === "secondary_generation_complete") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
+      if (responseChatId) secondaryBusy.delete(responseChatId);
       if (!isActivityForActiveChat(responseChatId)) return;
       const kind = manualTrackerAction?.chatId === responseChatId ? manualTrackerAction.kind : null;
       setLLMStatus(kind === "latest-reply" ? "Latest AI reply tracker generated successfully"
@@ -2374,26 +2452,35 @@ export function setup(ctx: SpindleFrontendContext) {
       const messageId = typeof obj.messageId === "string" ? obj.messageId : null;
       if (messageId) hideGeneratingIndicator(messageId);
       if (content) handleContent(content, messageId);
+      if (messageId === latestAssistantId) { latestAssistantTracked = true; manualRetry = false; }
+      refreshManualButton();
+      if (currentChatId) requestLatestTracker(currentChatId, true);
       return;
     }
     if (obj?.type === "secondary_generation_skipped") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
+      if (responseChatId) secondaryBusy.delete(responseChatId);
       if (!isActivityForActiveChat(responseChatId)) return;
       if (manualTrackerAction?.chatId === responseChatId) manualTrackerAction = null;
       setLLMStatus("No tracker changes needed (TypeSafe gate)");
       setStatus("Tracker unchanged — TypeSafe gate found no state changes.");
       const skippedId = typeof obj.messageId === "string" ? obj.messageId : null;
       if (skippedId) hideGeneratingIndicator(skippedId);
+      refreshManualButton();
       return;
     }
     if (obj?.type === "secondary_generation_error") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
+      if (responseChatId) secondaryBusy.delete(responseChatId);
       if (!isActivityForActiveChat(responseChatId)) return;
       const msg = typeof obj.message === "string" ? obj.message : "Generation failed";
       if (manualTrackerAction?.chatId === responseChatId) manualTrackerAction = null;
       setLLMStatus(msg, "error");
       const errorId = typeof obj.messageId === "string" ? obj.messageId : null;
       if (errorId) hideGeneratingIndicator(errorId);
+      if (!errorId || errorId === latestAssistantId) manualRetry = true;
+      refreshManualButton();
+      if (currentChatId) requestLatestTracker(currentChatId, true);
       return;
     }
     if (obj?.type === "tracker_history_latest") {
@@ -2410,6 +2497,11 @@ export function setup(ctx: SpindleFrontendContext) {
         return;
       }
       awaitingLatestTrackerChatId = null;
+      const nextAssistantId = typeof obj.latestAssistantId === "string" ? obj.latestAssistantId : null;
+      if (latestAssistantId !== nextAssistantId) manualRetry = false;
+      latestAssistantId = nextAssistantId;
+      latestAssistantTracked = obj.latestAssistantTracked === true;
+      refreshManualButton();
       pendingTrackerPayload = null;
       const entry = obj.entry as { messageId?: unknown; payload?: unknown; previousPayload?: unknown } | null;
       if (entry && typeof entry.payload === "string" && entry.payload.trim()) {
@@ -2479,6 +2571,7 @@ export function setup(ctx: SpindleFrontendContext) {
       userPresets: Array.isArray(incoming.userPresets) ? (incoming.userPresets as TemplatePreset[]) : [],
       inlinePacks: Array.isArray(incoming.inlinePacks) ? (incoming.inlinePacks as Array<Record<string, unknown>>) : [],
       useSecondaryLLM: typeof incoming.useSecondaryLLM === "boolean" ? incoming.useSecondaryLLM : DEFAULT_CONFIG.useSecondaryLLM,
+      showManualTrackerButton: typeof incoming.showManualTrackerButton === "boolean" ? incoming.showManualTrackerButton : DEFAULT_CONFIG.showManualTrackerButton,
       secondaryLLMConnectionId: typeof incoming.secondaryLLMConnectionId === "string" ? incoming.secondaryLLMConnectionId : DEFAULT_CONFIG.secondaryLLMConnectionId,
       secondaryLLMModel: typeof incoming.secondaryLLMModel === "string" ? incoming.secondaryLLMModel : DEFAULT_CONFIG.secondaryLLMModel,
       secondaryLLMMessageCount: typeof incoming.secondaryLLMMessageCount === "number" ? incoming.secondaryLLMMessageCount : DEFAULT_CONFIG.secondaryLLMMessageCount,
@@ -2540,7 +2633,11 @@ export function setup(ctx: SpindleFrontendContext) {
   };
 
   const handleChatSwitch = (chatId: string | null) => {
-    if (!chatId || chatId === currentChatId) return;
+    if (chatId === currentChatId) return;
+    detachManualButton();
+    latestAssistantId = null;
+    latestAssistantTracked = false;
+    manualRetry = false;
     trackerSelectionRevision += 1;
     currentChatId = chatId;
     manualTrackerAction = null;
@@ -2549,7 +2646,7 @@ export function setup(ctx: SpindleFrontendContext) {
     updateRegenerateButton();
     resetChatState();
     renderEmpty("When a message includes a tracker tag, cards will appear here.");
-    requestLatestTracker(chatId);
+    if (chatId) requestLatestTracker(chatId);
     // Wait two frames for Lumiverse to finish painting the new chat's
     // messages before running the inline-template sweep.
     if (configReady) {
@@ -2624,6 +2721,7 @@ export function setup(ctx: SpindleFrontendContext) {
     if (!context || context.isUser === true) return;
     retryLatestMessageRenderIntent(context.messageId);
     retryGeneratingIndicator(context.messageId);
+    refreshManualButton();
     runInlinePass(context.messageId);
   };
 
@@ -2631,6 +2729,12 @@ export function setup(ctx: SpindleFrontendContext) {
     if (!isActivityForActiveChat(extractChatId(payload))) return;
     const context = readMessageContext(payload);
     if (!context || !context.messageId) return;
+    if (context.messageId === latestAssistantId) {
+      latestAssistantId = null;
+      latestAssistantTracked = false;
+      manualRetry = false;
+      detachManualButton();
+    }
     // Tear down any local tracker render and forget the message so the
     // regenerate button and the side panel don't reference a ghost.
     if (trackerMessageIds.has(context.messageId)) {
@@ -2681,7 +2785,18 @@ export function setup(ctx: SpindleFrontendContext) {
     inlineProcessor.destroy();
   };
 
-  const generationUnsub = ctx.events.on("GENERATION_ENDED", onEvent);
+  const generationStartedUnsub = ctx.events.on("GENERATION_STARTED", (payload: unknown) => {
+    const chatId = extractChatId(payload) || currentChatId;
+    if (chatId) narrativeBusy.add(chatId);
+    refreshManualButton();
+  });
+  const generationUnsub = ctx.events.on("GENERATION_ENDED", (payload: unknown) => {
+    const chatId = extractChatId(payload) || currentChatId;
+    if (chatId) narrativeBusy.delete(chatId);
+    onEvent(payload);
+    if (chatId && chatId === currentChatId) requestLatestTracker(chatId, true);
+    refreshManualButton();
+  });
   const messageUnsub = ctx.events.on("MESSAGE_SENT", onEvent);
   const messageEditedUnsub = ctx.events.on("MESSAGE_EDITED", onEvent);
   const messageSwipedUnsub = ctx.events.on("MESSAGE_SWIPED", onSwipe);
@@ -2774,6 +2889,7 @@ export function setup(ctx: SpindleFrontendContext) {
       trackerFormat: formatSelect?.value === "yaml" ? "yaml" : "json",
       retainTrackerCount: sanitizeRetainCount(retainInput?.value || "3"),
       useSecondaryLLM: Boolean(llmEnable?.checked),
+      showManualTrackerButton: byId<HTMLInputElement>("sst-lumi-manual-button")?.checked ?? config.showManualTrackerButton,
       secondaryLLMConnectionId: llmConnection?.value || "",
       secondaryLLMModel: sanitizeSecondaryLLMModel(modelCombobox?.getValue() ?? ""),
       secondaryLLMMessageCount: Math.max(1, Math.min(50, Math.floor(Number(llmMsgCount?.value) || 5))),
@@ -2913,6 +3029,10 @@ export function setup(ctx: SpindleFrontendContext) {
     }
     backendUnsub();
     generationUnsub();
+    generationStartedUnsub();
+    detachManualButton();
+    narrativeBusy.clear();
+    secondaryBusy.clear();
     messageUnsub();
     messageEditedUnsub();
     messageSwipedUnsub();
@@ -2932,6 +3052,7 @@ export function setup(ctx: SpindleFrontendContext) {
     inlineProcessor.destroy();
     removePanelStyle();
     ctx.dom.cleanup();
+    configDrawer?.destroy();
     if (configRetryTimer) {
       clearTimeout(configRetryTimer);
       configRetryTimer = null;

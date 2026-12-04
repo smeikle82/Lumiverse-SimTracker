@@ -49,7 +49,7 @@ assert.equal(typeof runtime.handler,'function');
 await runtime.handler({type:'get_config'},'test-user');
 const pause=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
 let scenarioId=0;
-async function exercise({action='generate_latest_reply_tracker',latest=originalLatest,response=JSON.stringify(tracker('09:10')),error=null,hint='m1',onlyUser=false}) {
+async function exercise({action='generate_latest_reply_tracker',latest=originalLatest,response=JSON.stringify(tracker('09:10')),error=null,hint='m1',onlyUser=false,trailingUser=false,expectedLatestMessageId=undefined}) {
   scenarioId++;
   const chatId=`latest-target-test-${scenarioId}`;
   runtime.events=[];runtime.writes=[];runtime.modelResult=response;runtime.modelError=error;
@@ -60,7 +60,12 @@ async function exercise({action='generate_latest_reply_tracker',latest=originalL
         {id:'u2',role:'user',index_in_chat:1,content:'Continue'},
         {id:'m3',role:'assistant',index_in_chat:2,content:latest},
       ];
-  await runtime.handler({type:action,chatId,messageId:hint},'test-user');
+  if (trailingUser) runtime.messages.push({id:'u4',role:'user',index_in_chat:3,content:'No generation yet'});
+  await runtime.handler({type:'get_latest_tracker',chatId,requestId:1,refresh:true},'test-user');
+  const snapshot=runtime.events.find(e=>e.type==='tracker_history_latest');
+  assert.equal(snapshot?.latestAssistantId,onlyUser?null:'m3');
+  assert.equal(snapshot?.latestAssistantTracked,!onlyUser&&latest.includes('<tracker type="sim">'));
+  await runtime.handler({type:action,chatId,messageId:hint,expectedLatestMessageId},'test-user');
   for(let i=0;i<200;i++) {
     if(runtime.events.some(e=>['secondary_generation_complete','secondary_generation_error','secondary_generation_skipped'].includes(e.type)))break;
     await pause(5);
@@ -113,12 +118,28 @@ async function exercise({action='generate_latest_reply_tracker',latest=originalL
   assert.equal(r.terminal.type,'secondary_generation_error');
   assert.equal(r.writes.length,0);
 }
+{
+  const r=await exercise({trailingUser:true,expectedLatestMessageId:'m3'});
+  assert.equal(r.terminal.type,'secondary_generation_complete');
+  assert.deepEqual(r.writes.map(w=>w.id),['m3']);
+  assert.equal(r.messages[3].content,'No generation yet');
+}
+{
+  const r=await exercise({expectedLatestMessageId:'m1'});
+  assert.equal(r.terminal.type,'secondary_generation_error');
+  assert.equal(r.writes.length,0,'stale in-chat button must not modify a different reply');
+}
 // Ensure the checked-in JS bundle exposes BOTH buttons and wires the latest
 // action without accidentally passing latestTrackerMessageId to the backend.
 const frontend = readFileSync('dist/frontend.js','utf8');
 assert.match(frontend,/id="sst-lumi-llm-regenerate"/);
 assert.match(frontend,/id="sst-lumi-llm-latest-reply"/);
 assert.match(frontend,/type: "generate_latest_reply_tracker"/);
+assert.match(frontend,/registerDrawerTab\(\{/);
+assert.match(frontend,/shortName: "Tracker"/);
+assert.match(frontend,/configDrawer\?\.root \|\| ctx\.ui\.mount\("settings_extensions"\)/);
+assert.match(frontend,/id="sst-lumi-manual-button"/);
+assert.match(frontend,/expectedLatestMessageId: id/);
 const newAction=frontend.match(/const llmLatestReplyBtn = byId[\s\S]*?(?=ctx\.permissions\.getGranted\(\)\.then)/)?.[0];
 assert.ok(newAction,'new button handler not found in bundle');
 assert.doesNotMatch(newAction,/messageId:\s*latestTrackerMessageId/);

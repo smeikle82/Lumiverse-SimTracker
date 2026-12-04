@@ -64,6 +64,7 @@ type TrackerConfig = {
   userPresets: TemplatePreset[];
   inlinePacks: Array<Record<string, unknown>>;
   useSecondaryLLM: boolean;
+  showManualTrackerButton: boolean;
   secondaryLLMConnectionId: string;
   secondaryLLMModel: string;
   secondaryLLMMessageCount: number;
@@ -90,6 +91,7 @@ const DEFAULT_CONFIG: TrackerConfig = {
   userPresets: [],
   inlinePacks: [],
   useSecondaryLLM: false,
+  showManualTrackerButton: true,
   secondaryLLMConnectionId: "",
   secondaryLLMModel: "",
   secondaryLLMMessageCount: 5,
@@ -1801,6 +1803,7 @@ async function loadConfig(userId: string): Promise<void> {
       userPresets: sanitizePresetArray(parsed.userPresets),
       inlinePacks: sanitizeInlinePacks(parsed.inlinePacks),
       useSecondaryLLM: sanitizeBool(parsed.useSecondaryLLM, DEFAULT_CONFIG.useSecondaryLLM),
+      showManualTrackerButton: sanitizeBool(parsed.showManualTrackerButton, DEFAULT_CONFIG.showManualTrackerButton),
       secondaryLLMConnectionId: sanitizeStr(parsed.secondaryLLMConnectionId, DEFAULT_CONFIG.secondaryLLMConnectionId),
       secondaryLLMModel: sanitizeSecondaryLLMModel(parsed.secondaryLLMModel, DEFAULT_CONFIG.secondaryLLMModel),
       secondaryLLMMessageCount: sanitizeMessageCount(parsed.secondaryLLMMessageCount),
@@ -2419,11 +2422,15 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
     await rehydrateChatTrackerHistory(chatId);
 
     const messages = await spindle.chat.getMessages(chatId);
-    if (!messages.length) return;
-
     const targetMessage = messages.find((m) => m.id === targetMessageId);
-    if (!targetMessage || targetMessage.role !== "assistant") return;
-    if (!replaceExisting && extractTrackerPayloadFromMessage(targetMessage.content)) return;
+    if (!targetMessage || targetMessage.role !== "assistant") {
+      spindle.sendToFrontend({ type: "secondary_generation_error", chatId, messageId: targetMessageId, message: "The target assistant message is no longer available." }, activeUserId || undefined);
+      return;
+    }
+    if (!replaceExisting && extractTrackerPayloadFromMessage(targetMessage.content)) {
+      spindle.sendToFrontend({ type: "secondary_generation_skipped", chatId, messageId: targetMessageId }, activeUserId || undefined);
+      return;
+    }
 
     const preset = getActivePreset();
     const systemPrompt = preset.sysPrompt || "";
@@ -3641,6 +3648,7 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
         userPresets: sanitizePresetArray(incoming?.userPresets ?? config.userPresets),
         inlinePacks: sanitizeInlinePacks(incoming?.inlinePacks ?? config.inlinePacks),
         useSecondaryLLM: sanitizeBool(incoming?.useSecondaryLLM ?? config.useSecondaryLLM, config.useSecondaryLLM),
+        showManualTrackerButton: sanitizeBool(incoming?.showManualTrackerButton ?? config.showManualTrackerButton, config.showManualTrackerButton),
         secondaryLLMConnectionId: sanitizeStr(incoming?.secondaryLLMConnectionId ?? config.secondaryLLMConnectionId, config.secondaryLLMConnectionId),
         secondaryLLMModel: sanitizeSecondaryLLMModel(incoming?.secondaryLLMModel ?? config.secondaryLLMModel, config.secondaryLLMModel),
         secondaryLLMMessageCount: sanitizeMessageCount(incoming?.secondaryLLMMessageCount ?? config.secondaryLLMMessageCount),
@@ -3716,6 +3724,11 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
     const hintedMessageId = !isLatestReplyAction && typeof message.messageId === "string"
       ? message.messageId : null;
     if (!chatId) return;
+    await ensureConfigForUser(userId);
+    if (!config.useSecondaryLLM || !hasPermission("generation") || !hasPermission("generation_parameters") || !hasPermission("chat_mutation")) {
+      spindle.sendToFrontend({ type: "secondary_generation_error", chatId, message: "Enable secondary LLM generation and grant generation permissions before regenerating." }, userId);
+      return;
+    }
     if (!hasPermission("chat_mutation")) {
       spindle.sendToFrontend(
         { type: "secondary_generation_error", message: "Regenerate requires 'chat_mutation' permission" },
@@ -3752,6 +3765,10 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
     // Atomic regeneration: leave the existing tracker and history in place
     // until the secondary call has produced, validated, and committed a
     // complete replacement. A rejected/failed/skipped generation is a no-op.
+    if (isLatestReplyAction && typeof message.expectedLatestMessageId === "string" && message.expectedLatestMessageId !== target.id) {
+      spindle.sendToFrontend({ type: "secondary_generation_error", chatId, message: "The latest assistant reply changed. Retry on the new message." }, userId);
+      return;
+    }
     spindle.log.info(`${isLatestReplyAction ? "Latest-reply tracker" : "Regenerate"}: queuing replace-on-success for message ${target.id} in chat ${chatId}`);
     void enqueueSecondaryGeneration(chatId, target.id, true);
     return;
@@ -3770,8 +3787,13 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
     const history = getChatTrackerHistory(chatId);
     const entry = history.length > 0 ? history[history.length - 1] : null;
     const previousEntry = history.length > 1 ? history[history.length - 2] : null;
+    // Latest assistant and latest tracked message are intentionally distinct.
+    const chatMessages = await spindle.chat.getMessages(chatId);
+    const latestAssistant = chatMessages.slice().reverse().find(m => m.role === "assistant");
     spindle.sendToFrontend({
       type: "tracker_history_latest",
+      latestAssistantId: latestAssistant?.id ?? null,
+      latestAssistantTracked: Boolean(latestAssistant && extractTrackerPayloadFromMessage(latestAssistant.content)),
       chatId,
       requestId: message.requestId,
       entry: entry

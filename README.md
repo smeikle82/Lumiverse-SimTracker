@@ -1,3 +1,5 @@
+> **v1.5.4:** SimTracker now has a dedicated **Tracker** drawer tab (activity icon). Configuration falls back to Extensions settings on hosts without drawer registration. With secondary generation enabled, a configurable Generate/Regenerate Tracker button appears on the latest assistant message, even when newer user messages exist. It uses the same secondary LLM settings and safe replacement path as the existing manual controls. Disable **Show manual tracker button in chat** and save settings to hide it. Tracker cards and their configured positions are unchanged.
+
 > **Customized build (v1.5.3):** Enabling Secondary LLM Generation now makes it **secondary-only**. The main RP model is instructed to write only narrative; the secondary LLM generates the tracker after every successfully completed assistant reply. If an older RP prompt still causes the main model to emit a tracker, the extension discards it and replaces it from the secondary LLM. If the secondary call fails, no malformed tracker is appended. For strict one-full-secondary-call-per-reply operation, keep optional TypeSafe Quick Appends disabled. Turning secondary generation off restores primary tracker generation.
 
 > **v1.5.3:** Automatic tracker generation now ignores impersonation, failed generations, and events without a valid assistant message ID. Manual tracker actions are unchanged.
@@ -14,7 +16,7 @@ Original Sim-Tracker: https://github.com/prolix-oc/Lumiverse-SimTracker
 1. **Copy the repo URL**: `https://github.com/smeikle82/Lumiverse-SimTracker`
 2. **Open Lumiverse → Extensions** (puzzle-piece icon).
 3. **Click Install**, paste the URL, and confirm.
-4. The extension appears in your installed list, and a configuration panel is available from the Extensions drawer.
+4. The extension appears in your installed list, and a configuration panel is available in the **Tracker** drawer tab (Extensions settings fallback).
 
 ## Features
 
@@ -117,7 +119,7 @@ Legacy data is auto-normalized to the modern shape on parse. Use `/sst-convert` 
 
 ## Configuration
 
-Settings live in the Lumiverse extension panel:
+Settings live in the **Tracker** drawer tab in the left navigation rail (or the Extensions settings panel on older hosts):
 
 1. **Template** — pick from the bundled presets or any imported user preset.
 2. **Tracker tag** — name of the XML tag the parser looks for (default `tracker`).
