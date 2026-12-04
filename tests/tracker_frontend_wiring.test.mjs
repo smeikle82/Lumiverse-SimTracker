@@ -112,3 +112,12 @@ assert.equal(currentMount.id,'m4');
 control.switchChat();
 assert.equal(removed.at(-1).id,'m4');
 console.log('In-chat tracker button lifecycle regression test passed.');
+
+// CSS integration must target the two host-owned injection wrappers on the
+// same virtual row, not the message bubble or unrelated extensions.
+const pairedLayout = '[data-message-id][data-virtual-index]:has(> [data-spindle-inj-id] > .lar-anchor):has(> [data-spindle-inj-id] > .sst-chat-action)';
+assert.ok(js.includes(pairedLayout + ' {'));
+assert.ok(js.includes('display: flex; flex-flow: row wrap; justify-content: flex-end;'));
+assert.ok(js.includes(pairedLayout + ' > :not([data-spindle-inj-id]:has(> .lar-anchor, > .sst-chat-action))'));
+assert.ok(js.includes('flex: 0 0 100%; min-width: 0;'));
+console.log('Paired chat-action layout wiring passed.');

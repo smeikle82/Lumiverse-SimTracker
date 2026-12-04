@@ -19470,6 +19470,19 @@ var PANEL_CSS = `
   .sst-chat-action { display: flex; justify-content: flex-end; margin: 4px 8px 8px; }
   .sst-chat-action button { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 7px 11px; }
   .sst-chat-action button svg { pointer-events: none; }
+  /* Only combine the two action wrappers on the same outer virtualized message row.
+     Keep every other child full-width; never reparent a Spindle-owned injection. */
+  [data-message-id][data-virtual-index]:has(> [data-spindle-inj-id] > .lar-anchor):has(> [data-spindle-inj-id] > .sst-chat-action) {
+    display: flex; flex-flow: row wrap; justify-content: flex-end;
+  }
+  [data-message-id][data-virtual-index]:has(> [data-spindle-inj-id] > .lar-anchor):has(> [data-spindle-inj-id] > .sst-chat-action) > :not([data-spindle-inj-id]:has(> .lar-anchor, > .sst-chat-action)) {
+    flex: 0 0 100%; min-width: 0;
+  }
+  [data-message-id][data-virtual-index]:has(> [data-spindle-inj-id] > .lar-anchor):has(> [data-spindle-inj-id] > .sst-chat-action) > [data-spindle-inj-id]:has(> .lar-anchor, > .sst-chat-action) {
+    flex: 0 1 auto; min-width: 0; max-width: 100%; align-self: center;
+  }
+  [data-message-id][data-virtual-index]:has(> [data-spindle-inj-id] > .sst-chat-action) > [data-spindle-inj-id]:has(> .lar-anchor) { order: 1; }
+  [data-message-id][data-virtual-index]:has(> [data-spindle-inj-id] > .lar-anchor) > [data-spindle-inj-id]:has(> .sst-chat-action) { order: 2; }
   .sst-lumi-llm-status { font-size: 11px; color: var(--lumiverse-text-muted); min-height: 16px; }
   .sst-lumi-llm-status.sst-generating { color: var(--lumiverse-accent, #7c6aef); }
   .sst-lumi-llm-status.sst-error { color: #ff6b6b; }
