@@ -7236,7 +7236,7 @@ async function loadSupplementalContext(api, options) {
   if (characters.length)
     data.characters = characters.map((card) => {
       const resolveCard = (value) => resolveUser(text(value)).replace(/\{\{char\}\}/gi, () => card.name);
-      return { name: card.name, description: resolveCard(card.description), personality: resolveCard(card.personality), scenario: resolveCard(card.scenario) };
+      return { name: card.name, description: resolveCard(card.description), personality: resolveCard(card.personality) };
     });
   if (!Object.keys(data).length)
     return empty;

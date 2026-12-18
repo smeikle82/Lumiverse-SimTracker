@@ -252,7 +252,9 @@ export async function loadSupplementalContext(
   }
   if (characters.length) data.characters = characters.map(card => {
     const resolveCard = (value: unknown) => resolveUser(text(value)).replace(/\{\{char\}\}/gi, () => card.name);
-    return { name: card.name, description: resolveCard(card.description), personality: resolveCard(card.personality), scenario: resolveCard(card.scenario) };
+    // Scenarios may contain alternate-greeting or RP writer directions.
+    // Leave them in the host's primary prompt, not the secondary reference.
+    return { name: card.name, description: resolveCard(card.description), personality: resolveCard(card.personality) };
   });
   if (!Object.keys(data).length) return empty;
   const block = [

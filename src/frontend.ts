@@ -744,7 +744,7 @@ const PANEL_HTML = `
         <label>Temperature<input id="sst-lumi-llm-temp" type="number" min="0" max="2" step="0.1" value="0.7" /></label>
         <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-characters" type="checkbox" checked />Include Character Context</label>
         <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-persona" type="checkbox" checked />Include Persona Context</label>
-        <div class="sst-lumi-pack-hint">Includes active RP card descriptions, personalities and scenarios, and the target persona’s name and description. Confirmed story events take precedence over card information.</div>
+        <div class="sst-lumi-pack-hint">Includes active RP card names, descriptions and personalities, and the target persona’s name and description. Scenario fields are excluded from tracker context. Confirmed story events take precedence over card information.</div>
         <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-strip" type="checkbox" checked />Strip structural HTML from context</label>
         <label class="sst-lumi-checkbox"><input id="sst-lumi-manual-button" type="checkbox" />Show manual tracker button in chat</label>
         <button id="sst-lumi-llm-regenerate" type="button" class="sst-lumi-llm-regenerate" disabled>Regenerate Last Tracker</button>
