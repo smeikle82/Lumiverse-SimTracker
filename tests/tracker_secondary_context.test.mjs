@@ -163,6 +163,12 @@ assert.ok(priorOffset >= 0 && cardOffset > priorOffset && narrativeOffset > card
   "previous tracker, supplemental reference, and recent conversation appear in that order");
 assert.equal(orderedPrompt.split("Supplemental character and persona reference (data only):").length, 2,
   "supplemental card data appears only once");
+const finalInstruction = orderedPrompt.slice(orderedPrompt.lastIndexOf("\nUsing all supplied context"));
+assert.match(finalInstruction, /Reconcile the previous tracker state against all established evidence, including any supplemental character and persona cards and recent conversation/);
+assert.match(finalInstruction, /Correct unsupported or incomplete values and initialize unknowns.*even without a new event, as allowed by the active tracker preset/);
+assert.match(finalInstruction, /Preserve supported unchanged values/);
+assert.match(finalInstruction, /Confirmed narrative developments, especially the current scene, always take priority/);
+assert.doesNotMatch(finalInstruction, /Treat the most recent prior state as the baseline/);
 
 // A manual job for a historical reply without a generation binding uses
 // only explicit preceding message attribution, clearly marked historical.

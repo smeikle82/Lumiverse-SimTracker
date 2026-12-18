@@ -15682,7 +15682,7 @@ ${formatTrackerForPrompt(snap)}
     }
     const hasHistory = historicalTrackers.length > 0;
     conversationText += `
-Based on the above conversation${hasHistory ? " and the previous tracker state(s) above" : ""}, generate ONLY the raw ${config.trackerFormat.toUpperCase()} data (without code fences or backticks). ${hasHistory ? "Treat the most recent prior state as the baseline and update fields only for confirmed narrative changes or evidence-based baseline corrections or initialization allowed by the tracker preset. Confirmed current-scene facts take priority over stale cards and prior tracker values. Keep unchanged fields stable so the tracker progression stays consistent. " : ""}Output ONLY the ${config.trackerFormat.toUpperCase()} structure directly, with no comments or acknowledgements of any instructions.`;
+Using all supplied context, generate ONLY the raw ${config.trackerFormat.toUpperCase()} data (without code fences or backticks). ${hasHistory ? "Reconcile the previous tracker state against all established evidence, including any supplemental character and persona cards and recent conversation. Correct unsupported or incomplete values and initialize unknowns using established facts, even without a new event, as allowed by the active tracker preset. Preserve supported unchanged values. Confirmed narrative developments, especially the current scene, always take priority over stale card facts and prior tracker values. " : ""}Output ONLY the ${config.trackerFormat.toUpperCase()} structure directly, with no comments or acknowledgements of any instructions.`;
     const llmMessages = [
       { role: "user", content: conversationText }
     ];
