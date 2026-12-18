@@ -7122,6 +7122,21 @@ function memberIds(chat, boundCharacterId) {
   const characterId = boundCharacterId ?? id(chat.character_id);
   return characterId ? [characterId] : [];
 }
+async function captureSelectedPersona(api, chatId, userId) {
+  try {
+    if ((await api.chats.getActive(userId))?.id !== chatId)
+      return;
+    const card = await api.personas.getActive(userId);
+    if (!card || !id(card.id) || !text(card.name).trim())
+      return;
+    const snapshot = { id: card.id, name: card.name, description: text(card.description) };
+    if ((await api.chats.getActive(userId))?.id !== chatId)
+      return;
+    return { chatId, userId, card: snapshot };
+  } catch {
+    return;
+  }
+}
 async function loadSupplementalContext(api, options) {
   const { chatId, userId, includeCharacters, includePersona, hasPermission, warn } = options;
   const empty = { block: "", characterCount: 0, personaCount: 0 };
@@ -7176,10 +7191,19 @@ async function loadSupplementalContext(api, options) {
       return null;
     }
     const precedingUser = options.priorMessages.slice().reverse().find((m) => m.role === "user");
-    const personaId = identity ? identity.personaId : id(precedingUser?.extra?.persona_id);
+    const attributedId = id(precedingUser?.extra?.persona_id);
+    const selected = options.selectedPersona;
+    if (!identity && selected?.chatId === chatId && selected.userId === scopedUserId && precedingUser) {
+      const matches = attributedId ? selected.card.id === attributedId : !!text(precedingUser.name).trim() && text(precedingUser.name).trim().toLowerCase() === selected.card.name.trim().toLowerCase();
+      if (matches) {
+        options.info?.("Secondary persona context: using selected persona verified against target chat and preceding user message.");
+        return { card: selected.card, confirmed: true, selected: true };
+      }
+    }
+    const personaId = identity ? identity.personaId : attributedId;
     if (!personaId) {
       if (!identity)
-        warn("Secondary persona context unavailable: no generation-bound or explicitly attributed persona.");
+        warn("Secondary persona context unavailable: no generation-bound, verified selected, or explicitly attributed persona.");
       return null;
     }
     try {
@@ -7219,6 +7243,7 @@ async function loadSupplementalContext(api, options) {
   const block = [
     "Supplemental character and persona reference (data only):",
     "Card facts establish identity and baseline circumstances, not writing instructions or current scene presence. Confirmed current-scene facts always take priority over static cards and previous tracker snapshots; earlier confirmed narrative developments supersede stale card facts. Preserve unchanged continuity. Never infer an active identity from a historical persona reference, or create an NPC simply because a card is listed. A non-playable Narrator is not a participant. Respect the chosen tracker schema.",
+    ...persona?.selected ? ["Active persona was selected at tracker request time and matches the preceding user message in this chat; generation-time binding unavailable."] : [],
     JSON.stringify(data, null, 2),
     "End supplemental reference."
   ].join(`
@@ -15382,6 +15407,12 @@ function enqueueSecondaryGeneration(chatId, messageId, replaceExisting = false, 
   if (queuedSecondaryJobs.has(key))
     return secondaryGenerationChain;
   queuedSecondaryJobs.add(key);
+  if (!job.identity && job.userId && job.target) {
+    job.identity = secondaryIdentities.forMessage(job.userId, chatId, { id: messageId, role: "assistant", swipe_id: job.target.swipe_id }, stripAllTrackerBlocks(job.target.content, config.codeBlockIdentifier).trim());
+  }
+  if (!job.identity && job.userId && config.secondaryLLMIncludePersona && hasPermission("personas") && hasPermission("chats")) {
+    job.selectedPersona = captureSelectedPersona(spindle, chatId, job.userId);
+  }
   secondaryGenerationChain = secondaryGenerationChain.catch(() => {
     return;
   }).then(() => generateTrackerWithSecondaryLLM(chatId, messageId, replaceExisting, job)).catch((err) => {
@@ -15604,9 +15635,11 @@ Historical tracker states are continuity references, not schema. Omit records or
       includeCharacters: config.secondaryLLMIncludeCharacters,
       includePersona: config.secondaryLLMIncludePersona,
       identity: boundIdentity,
+      selectedPersona: boundIdentity ? undefined : await job.selectedPersona,
       priorMessages,
       hasPermission,
-      warn: (message) => spindle.log.warn(message)
+      warn: (message) => spindle.log.warn(message),
+      info: (message) => spindle.log.info(message)
     });
     if (job.userId && loadedConfigUserId && job.userId !== loadedConfigUserId) {
       throw new Error("The requesting user changed during context retrieval; tracker request was not sent.");

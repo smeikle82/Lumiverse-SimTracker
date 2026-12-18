@@ -1,5 +1,5 @@
 import { getTemplatePresetById, getTemplatePresets, mergeTemplatePresets, type TemplatePreset } from "./templatePresets";
-import { SecondaryGenerationIdentities, loadSupplementalContext, type GenerationIdentity } from "./secondaryContext";
+import { SecondaryGenerationIdentities, captureSelectedPersona, loadSupplementalContext, type GenerationIdentity, type SelectedPersonaSnapshot } from "./secondaryContext";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import {
   applyFastLaneAnswers,
@@ -2308,17 +2308,26 @@ type SecondaryJobScope = {
   userId?: string | null;
   identity?: GenerationIdentity;
   target?: { content: string; swipe_id?: number };
+  selectedPersona?: Promise<SelectedPersonaSnapshot | undefined>;
 };
 
 function enqueueSecondaryGeneration(chatId: string, messageId: string, replaceExisting = false, scope: SecondaryJobScope = {}): Promise<void> {
   // Capture the requesting user and swipe before waiting for the queue.
-  const job = { ...scope, userId: scope.userId ?? activeUserId };
+  const job: SecondaryJobScope = { ...scope, userId: scope.userId ?? activeUserId };
   const key = JSON.stringify([job.userId, chatId, messageId, job.target?.swipe_id ?? 0]);
   // Drop duplicate requests for the same (chat, message) while one is queued.
   // The in-flight job's pre-flight `extractTrackerPayloadFromMessage` check
   // would no-op anyway once the first run finishes, so this is just hygiene.
   if (queuedSecondaryJobs.has(key)) return secondaryGenerationChain;
   queuedSecondaryJobs.add(key);
+  if (!job.identity && job.userId && job.target) {
+    job.identity = secondaryIdentities.forMessage(job.userId, chatId,
+      { id: messageId, role: "assistant", swipe_id: job.target.swipe_id },
+      stripAllTrackerBlocks(job.target.content, config.codeBlockIdentifier).trim());
+  }
+  if (!job.identity && job.userId && config.secondaryLLMIncludePersona && hasPermission("personas") && hasPermission("chats")) {
+    job.selectedPersona = captureSelectedPersona(spindle, chatId, job.userId);
+  }
   secondaryGenerationChain = secondaryGenerationChain
     .catch(() => undefined)
     .then(() => generateTrackerWithSecondaryLLM(chatId, messageId, replaceExisting, job))
@@ -2628,9 +2637,11 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
       includeCharacters: config.secondaryLLMIncludeCharacters,
       includePersona: config.secondaryLLMIncludePersona,
       identity: boundIdentity,
+      selectedPersona: boundIdentity ? undefined : await job.selectedPersona,
       priorMessages,
       hasPermission,
       warn: message => spindle.log.warn(message),
+      info: message => spindle.log.info(message),
     });
     if (job.userId && loadedConfigUserId && job.userId !== loadedConfigUserId) {
       throw new Error("The requesting user changed during context retrieval; tracker request was not sent.");

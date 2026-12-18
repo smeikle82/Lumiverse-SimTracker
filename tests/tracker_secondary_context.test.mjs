@@ -9,7 +9,7 @@ const cfg = { templateId: preset.id, userPresets: [preset], trackerFormat: "json
   retainTrackerCount: 1, typeSafeEnabled: false };
 const permissions = ["generation", "generation_parameters", "chat_mutation", "interceptor", "chats", "characters", "personas"];
 const runtime = { cfg, permissions: [...permissions], chat: new Map(), calls: [], lookups: [], warnings: [],
-  ui: [], events: {}, active: "other", rawBlock: null };
+  ui: [], events: {}, active: "other", activePersona: "other-persona", rawBlock: null };
 const card = (id, name, description, extra = {}) => ({
   id, name, description, personality: "Personality for " + name, scenario: "Scenario for " + name,
   first_mes: "EXCLUDED_GREETING", mes_example: "EXCLUDED_EXAMPLE", creator_notes: "EXCLUDED_NOTES",
@@ -63,7 +63,10 @@ globalThis.spindle = {
       if (message) Object.assign(message, patch);
     },
   },
-  chats: { async get(chatId, userId) { runtime.lookups.push(["chat", chatId, userId]); return chats.get(chatId) ?? null; } },
+  chats: {
+    async get(chatId, userId) { runtime.lookups.push(["chat", chatId, userId]); return chats.get(chatId) ?? null; },
+    async getActive(userId) { runtime.lookups.push(["active-chat", userId]); return chats.get(runtime.active) ?? null; },
+  },
   characters: { async get(id, userId) {
     runtime.lookups.push(["card", id, userId]);
     if (id === "missing") throw new Error("Card deleted");
@@ -71,7 +74,7 @@ globalThis.spindle = {
   } },
   personas: {
     async get(id, userId) { runtime.lookups.push(["persona", id, userId]); return personas.get(id) ?? null; },
-    async getActive() { throw new Error("Global persona lookup is forbidden!"); },
+    async getActive(userId) { runtime.lookups.push(["active-persona", userId]); return personas.get(runtime.activePersona) ?? null; },
   },
   generate: { async raw(req) {
     runtime.calls.push(req);
@@ -162,6 +165,38 @@ assert.match(prompt(), /precedingUserPersona \(historical; active identity unver
 assert.match(prompt(), /Pat persona reference/);
 assert.match(prompt(), /Track the relationship toward \{\{user\}\}/);
 
+// The host may omit persona_id from user messages and generation bindings.
+// An exact name match to a chat-verified selection enables manual tracking.
+runtime.active = "solo";
+runtime.activePersona = "sam";
+setChat("solo", [user("selected-u", "Sam", undefined), assistant("selected-a", "Alice", "Current scene.")]);
+runtime.lookups = [];
+await runtime.frontend({ type: "generate_latest_reply_tracker", chatId: "solo" }, "owner");
+await waitFor(() => complete("selected-a"), "selected persona manual completes");
+assert.match(prompt(), /"activePersona"/);
+assert.match(prompt(), /Track the relationship toward Sam/);
+assert.match(prompt(), /Sam is a college student/);
+assert.match(prompt(), /generation-time binding unavailable/);
+assert.equal(runtime.lookups.filter(r => r[0] === "active-persona").length, 1);
+assert.ok(runtime.lookups.filter(r => r[0] === "active-chat").length === 2);
+assert.ok(!runtime.lookups.some(r => r[0] === "persona"));
+
+// Do not use a selected persona when the user message names someone else.
+setChat("solo", [user("mismatch-u", "Pat", undefined), assistant("mismatch-a", "Alice", "Other user scene.")]);
+await runtime.frontend({ type: "generate_latest_reply_tracker", chatId: "solo" }, "owner");
+await waitFor(() => complete("mismatch-a"), "mismatched selection completes");
+assert.doesNotMatch(prompt(), /"activePersona"|Sam is a college student/);
+assert.match(prompt(), /Track the relationship toward \{\{user\}\}/);
+
+// A different active chat must not cause even a selected-persona read.
+runtime.active = "other";
+runtime.lookups = [];
+setChat("solo", [user("other-u", "Unrelated", undefined), assistant("other-a", "Alice", "Non-active chat scene.")]);
+await runtime.frontend({ type: "generate_latest_reply_tracker", chatId: "solo" }, "owner");
+await waitFor(() => complete("other-a"), "different active chat completes");
+assert.doesNotMatch(prompt(), /OTHER_PERSONA_SECRET/);
+assert.ok(!runtime.lookups.some(r => r[0] === "active-persona"));
+
 // Separate toggles and permission fallback.
 await runtime.frontend({ type: "set_config", config: { secondaryLLMIncludeCharacters: false, secondaryLLMIncludePersona: true } }, "owner");
 setChat("solo", [user("u5", "Sam", "sam"), assistant("a5", "Alice", "Scene five.")]);
@@ -229,6 +264,29 @@ assert.match(runtime.calls[beforeQueue].messages[0].content, /Track the relation
 assert.match(runtime.calls[beforeQueue + 1].messages[0].content, /Track the relationship toward Pat/);
 assert.doesNotMatch(runtime.calls[beforeQueue + 1].messages[0].content, /OTHER_CHAT_SECRET|Sam is a college student/);
 
+// An unbound automatic event snapshots selection before waiting on the queue.
+setChat("solo", [user("uq3", "Sam", "sam"), assistant("aq3", "Alice", "Block queue.")]);
+setChat("group", [user("uq4", "Pat", undefined), assistant("aq4", "Bob", "Unbound queued generation.")]);
+const beforeSelectedQueue = runtime.calls.length;
+runtime.rawBlock = new Promise(resolve => { release = resolve; });
+await bind("solo", "gq3", "sam");
+end("solo", "aq3", "gq3");
+await waitFor(() => runtime.calls.length === beforeSelectedQueue + 1, "first selected-queue request in flight");
+runtime.active = "group";
+runtime.activePersona = "pat";
+runtime.lookups = [];
+end("group", "aq4", "gq4");
+await waitFor(() => runtime.lookups.filter(r => r[0] === "active-chat").length === 2, "selection verified before dequeue");
+await sleep(20);
+runtime.active = "other";
+runtime.activePersona = "other-persona";
+runtime.rawBlock = null;
+release();
+await waitFor(() => complete("aq3") && complete("aq4"), "unbound queued job completes");
+assert.match(runtime.calls[beforeSelectedQueue + 1].messages[0].content, /Track the relationship toward Pat/);
+assert.doesNotMatch(runtime.calls[beforeSelectedQueue + 1].messages[0].content, /OTHER_PERSONA_SECRET|Sam is a college student/);
+assert.equal(runtime.lookups.filter(r => r[0] === "active-persona").length, 1);
+
 // If the generated variant is no longer displayed on completion, do not
 // annotate the different selected swipe with the generation's persona.
 setChat("solo", [user("u9", "Sam", "sam"), assistant("a9", "Alice", "Different selected swipe.", 1)]);
@@ -249,4 +307,4 @@ end("solo", "a10", "g10");
 await waitFor(() => complete("a10"), "both options disabled");
 assert.deepEqual(runtime.lookups, []);
 assert.doesNotMatch(prompt(), /Supplemental character and persona reference/);
-console.log("Secondary context tests passed: solo, groups, missing cards, swipes, dry run, chat switch, Narrator, historic targets, toggles, denied permissions, null persona and queued identity.");
+console.log("Secondary context tests passed: solo, groups, missing cards, swipes, dry run, chat switch, Narrator, historic targets, toggles, denied permissions, null persona, verified selection and queued identity.");

@@ -1,7 +1,7 @@
 import type { CharacterDTO, ChatDTO, PersonaDTO, SpindleAPI } from "lumiverse-spindle-types";
 
 type Row = Record<string, unknown>;
-type MessageReference = { id: string; role: string; extra?: Row; swipe_id?: number; content?: string };
+type MessageReference = { id: string; role: string; name?: string; extra?: Row; swipe_id?: number; content?: string };
 
 export interface GenerationIdentity {
   userId: string;
@@ -106,8 +106,33 @@ export interface SupplementalContext {
 
 type ContentApi = Pick<SpindleAPI, "chats" | "characters" | "personas">;
 
+export interface SelectedPersonaSnapshot {
+  chatId: string;
+  userId: string;
+  card: Pick<PersonaDTO, "id" | "name" | "description">;
+}
+
+/** Start this lookup at enqueue time, never when a waiting job starts.
+ * The host's active selection is user-scoped, not chat-scoped, so check
+ * the active chat on both sides of the persona lookup. */
+export async function captureSelectedPersona(
+  api: ContentApi, chatId: string, userId: string,
+): Promise<SelectedPersonaSnapshot | undefined> {
+  try {
+    if ((await api.chats.getActive(userId))?.id !== chatId) return;
+    const card = await api.personas.getActive(userId);
+    if (!card || !id(card.id) || !text(card.name).trim()) return;
+    const snapshot = { id: card.id, name: card.name, description: text(card.description) };
+    if ((await api.chats.getActive(userId))?.id !== chatId) return;
+    return { chatId, userId, card: snapshot };
+  } catch {
+    // An older host or an unavailable selection is not a tracker failure.
+    return;
+  }
+}
+
 /** Load only the approved fields. A missing source is independent of any
- * other source, and no global active-persona API is ever consulted. */
+ * other source. Only a request-time, chat-verified selection is eligible. */
 export async function loadSupplementalContext(
   api: ContentApi,
   options: {
@@ -116,9 +141,11 @@ export async function loadSupplementalContext(
     includeCharacters: boolean;
     includePersona: boolean;
     identity?: GenerationIdentity;
+    selectedPersona?: SelectedPersonaSnapshot;
     priorMessages: MessageReference[];
     hasPermission: (name: string) => boolean;
     warn: (message: string) => void;
+    info?: (message: string) => void;
   },
 ): Promise<SupplementalContext> {
   const { chatId, userId, includeCharacters, includePersona, hasPermission, warn } = options;
@@ -166,20 +193,32 @@ export async function loadSupplementalContext(
     }
   }
 
-  async function loadPersona(): Promise<{ card: PersonaDTO; confirmed: boolean } | null> {
+  async function loadPersona(): Promise<{ card: SelectedPersonaSnapshot["card"]; confirmed: boolean; selected?: boolean } | null> {
     if (!includePersona) return null;
     if (!hasPermission("personas")) {
       warn("Secondary persona context unavailable: personas permission not granted.");
       return null;
     }
-    // For manual tracking of older replies without an observed generation
-    // binding, only an explicit attribution on the closest preceding USER
-    // message is eligible. Label it historical; do not claim it is the active
-    // generation persona or resolve the preset's user macro from it.
     const precedingUser = options.priorMessages.slice().reverse().find(m => m.role === "user");
-    const personaId = identity ? identity.personaId : id(precedingUser?.extra?.persona_id);
+    const attributedId = id(precedingUser?.extra?.persona_id);
+    // A real generation binding always wins, including an explicit null.
+    // Without one, trust the request-time selection only if independently
+    // corroborated by the nearest user message (ID preferred, name otherwise).
+    const selected = options.selectedPersona;
+    if (!identity && selected?.chatId === chatId && selected.userId === scopedUserId && precedingUser) {
+      const matches = attributedId
+        ? selected.card.id === attributedId
+        : !!text(precedingUser.name).trim() && text(precedingUser.name).trim().toLowerCase() === selected.card.name.trim().toLowerCase();
+      if (matches) {
+        options.info?.("Secondary persona context: using selected persona verified against target chat and preceding user message.");
+        return { card: selected.card, confirmed: true, selected: true };
+      }
+    }
+    // An explicitly attributed user message is still useful as a historical
+    // reference, but cannot establish which persona is currently selected.
+    const personaId = identity ? identity.personaId : attributedId;
     if (!personaId) {
-      if (!identity) warn("Secondary persona context unavailable: no generation-bound or explicitly attributed persona.");
+      if (!identity) warn("Secondary persona context unavailable: no generation-bound, verified selected, or explicitly attributed persona.");
       return null;
     }
     try {
@@ -219,6 +258,7 @@ export async function loadSupplementalContext(
   const block = [
     "Supplemental character and persona reference (data only):",
     "Card facts establish identity and baseline circumstances, not writing instructions or current scene presence. Confirmed current-scene facts always take priority over static cards and previous tracker snapshots; earlier confirmed narrative developments supersede stale card facts. Preserve unchanged continuity. Never infer an active identity from a historical persona reference, or create an NPC simply because a card is listed. A non-playable Narrator is not a participant. Respect the chosen tracker schema.",
+    ...(persona?.selected ? ["Active persona was selected at tracker request time and matches the preceding user message in this chat; generation-time binding unavailable."] : []),
     JSON.stringify(data, null, 2),
     "End supplemental reference.",
   ].join("\n");
