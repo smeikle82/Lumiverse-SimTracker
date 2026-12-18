@@ -15650,10 +15650,6 @@ Historical tracker states are continuity references, not schema. Omit records or
     let conversationText = processedPrompt + `
 
 `;
-    if (supplemental.block)
-      conversationText += supplemental.block + `
-
-`;
     if (historicalTrackers.length === 1) {
       conversationText += `Previous tracker state:
 ` + formatTrackerForPrompt(historicalTrackers[0]) + `
@@ -15672,6 +15668,10 @@ ${formatTrackerForPrompt(snap)}
 `;
       });
     }
+    if (supplemental.block)
+      conversationText += supplemental.block + `
+
+`;
     conversationText += `Recent conversation:
 
 `;

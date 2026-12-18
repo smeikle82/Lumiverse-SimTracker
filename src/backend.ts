@@ -2651,7 +2651,6 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
     }
 
     let conversationText = processedPrompt + "\n\n";
-    if (supplemental.block) conversationText += supplemental.block + "\n\n";
     if (historicalTrackers.length === 1) {
       conversationText += "Previous tracker state:\n" + formatTrackerForPrompt(historicalTrackers[0]) + "\n\n";
     } else if (historicalTrackers.length > 1) {
@@ -2662,6 +2661,10 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
         conversationText += `--- ${label} ---\n${formatTrackerForPrompt(snap)}\n\n`;
       });
     }
+    // Present continuity estimates first, then card evidence, and the
+    // authoritative recent narrative last. Keep the same content and rules
+    // so that this ordering is the only prompt change.
+    if (supplemental.block) conversationText += supplemental.block + "\n\n";
     conversationText += "Recent conversation:\n\n";
     for (const msg of cleanedMessages) {
       conversationText += `${msg.role === "user" ? "User" : "Character"}: ${msg.name ? `[${msg.name}] ` : ""}${msg.content}\n\n`;

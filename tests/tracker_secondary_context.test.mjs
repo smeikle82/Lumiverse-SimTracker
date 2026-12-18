@@ -154,6 +154,15 @@ await waitFor(() => complete("a3"), "manual completes");
 assert.match(prompt(), /Track the relationship toward Narrator/);
 assert.match(prompt(), /11:11/);
 assert.doesNotMatch(prompt(), /FUTURE_USER_TEXT|FUTURE_ASSISTANT_TEXT|23:59|Pat persona reference/);
+// Evidence arrives after the continuity baseline; current narrative is last.
+const orderedPrompt = prompt();
+const priorOffset = orderedPrompt.indexOf("Previous tracker state:");
+const cardOffset = orderedPrompt.indexOf("Supplemental character and persona reference (data only):");
+const narrativeOffset = orderedPrompt.indexOf("Recent conversation:");
+assert.ok(priorOffset >= 0 && cardOffset > priorOffset && narrativeOffset > cardOffset,
+  "previous tracker, supplemental reference, and recent conversation appear in that order");
+assert.equal(orderedPrompt.split("Supplemental character and persona reference (data only):").length, 2,
+  "supplemental card data appears only once");
 
 // A manual job for a historical reply without a generation binding uses
 // only explicit preceding message attribution, clearly marked historical.
