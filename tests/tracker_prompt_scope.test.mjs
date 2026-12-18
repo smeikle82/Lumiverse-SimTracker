@@ -53,6 +53,9 @@ async function generateAndReadPrompt(){
   }
   assert.equal(rt.calls.length,1,'expected one secondary call');
   assert.ok(rt.events.some(e=>e.type==='secondary_generation_complete'), 'mock valid output should append');
+  assert.deepEqual(rt.calls[0].messages.map(m=>m.role), ['system','user']);
+  assert.match(rt.calls[0].messages[1].content,/A new RP message\./);
+  assert.doesNotMatch(rt.calls[0].messages[0].content,/A new RP message\./);
   return rt.calls[0].messages[0].content;
 }
 let secondary = await generateAndReadPrompt();

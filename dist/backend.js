@@ -7039,6 +7039,218 @@ function getTemplatePresetById(id) {
   return PRESETS.find((preset) => preset.id === id) || PRESETS[0];
 }
 
+// src/secondaryContext.ts
+function record(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+}
+function id(value) {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+function text(value) {
+  return typeof value === "string" ? value : "";
+}
+function key(...parts) {
+  return JSON.stringify(parts);
+}
+
+class SecondaryGenerationIdentities {
+  pending = new Map;
+  startedSwipes = new Map;
+  completed = new Map;
+  put(map, k, value) {
+    map.delete(k);
+    map.set(k, value);
+    if (map.size > 256)
+      map.delete(map.keys().next().value);
+  }
+  start(event, userId) {
+    const ctx = record(event), chatId = id(ctx?.chatId), generationId = id(ctx?.generationId);
+    const swipe = ctx?.targetSwipeId;
+    if (userId && chatId && generationId && typeof swipe === "number" && Number.isInteger(swipe) && swipe >= 0) {
+      this.put(this.startedSwipes, key(userId, chatId, generationId), swipe);
+    }
+  }
+  capture(context) {
+    const ctx = record(context);
+    if (!ctx || ctx.isDryRun === true || ctx.generationType === "impersonate")
+      return;
+    const userId = id(ctx.userId), chatId = id(ctx.chatId), generationId = id(ctx.generationId);
+    if (!userId || !chatId || !generationId || !("personaId" in ctx))
+      return;
+    const personaId = id(ctx.personaId);
+    if (!personaId && ctx.personaId !== null)
+      return;
+    this.put(this.pending, key(userId, chatId, generationId), {
+      userId,
+      chatId,
+      generationId,
+      personaId,
+      characterId: id(ctx.characterId)
+    });
+  }
+  finish(event, userId) {
+    const ctx = record(event), chatId = id(ctx?.chatId), generationId = id(ctx?.generationId);
+    if (!userId || !chatId || !generationId)
+      return {};
+    const k = key(userId, chatId, generationId);
+    const identity = this.pending.get(k);
+    const targetSwipeId = this.startedSwipes.get(k);
+    this.pending.delete(k);
+    this.startedSwipes.delete(k);
+    return { identity, targetSwipeId };
+  }
+  remember(identity, target, narrative) {
+    this.put(this.completed, key(identity.userId, identity.chatId, target.id, target.swipe_id ?? 0), { identity, narrative });
+  }
+  forMessage(userId, chatId, target, narrative) {
+    const stored = this.completed.get(key(userId, chatId, target.id, target.swipe_id ?? 0));
+    return stored?.narrative === narrative ? stored.identity : undefined;
+  }
+}
+function isNarrator(name) {
+  return name.trim().toLowerCase() === "narrator";
+}
+function isUtilityCard(card) {
+  return isNarrator(card.name) || Array.isArray(card.tags) && card.tags.some((tag) => typeof tag === "string" && /^(utility|narrator)$/i.test(tag.trim()));
+}
+function memberIds(chat, boundCharacterId) {
+  const metadata = record(chat.metadata);
+  if (metadata?.group === true) {
+    const muted = new Set(Array.isArray(metadata.muted_character_ids) ? metadata.muted_character_ids : []);
+    return Array.isArray(metadata.character_ids) ? [...new Set(metadata.character_ids.map(id).filter((s) => !!s && !muted.has(s)))] : [];
+  }
+  const characterId = boundCharacterId ?? id(chat.character_id);
+  return characterId ? [characterId] : [];
+}
+async function captureSelectedPersona(api, chatId, userId) {
+  try {
+    if ((await api.chats.getActive(userId))?.id !== chatId)
+      return;
+    const card = await api.personas.getActive(userId);
+    if (!card || !id(card.id) || !text(card.name).trim())
+      return;
+    const snapshot = { id: card.id, name: card.name, description: text(card.description) };
+    if ((await api.chats.getActive(userId))?.id !== chatId)
+      return;
+    return { chatId, userId, card: snapshot };
+  } catch {
+    return;
+  }
+}
+async function loadSupplementalContext(api, options) {
+  const { chatId, userId, includeCharacters, includePersona, hasPermission, warn } = options;
+  const empty = { block: "", characterCount: 0, personaCount: 0 };
+  if (!includeCharacters && !includePersona)
+    return empty;
+  if (!userId) {
+    warn("Secondary card context unavailable: missing user scope.");
+    return empty;
+  }
+  const scopedUserId = userId;
+  const identity = options.identity?.userId === userId && options.identity.chatId === chatId ? options.identity : undefined;
+  async function loadCharacters() {
+    if (!includeCharacters)
+      return [];
+    if (!hasPermission("characters") || !hasPermission("chats")) {
+      warn("Secondary character context unavailable: characters/chats permission not granted.");
+      return [];
+    }
+    try {
+      const chat = await api.chats.get(chatId, scopedUserId);
+      if (!chat || chat.id !== chatId) {
+        warn("Secondary character context unavailable: target chat not found.");
+        return [];
+      }
+      const ids = memberIds(chat, identity?.characterId);
+      if (!ids.length)
+        return [];
+      const rows = await Promise.all(ids.map(async (characterId) => {
+        try {
+          const card = await api.characters.get(characterId, scopedUserId);
+          if (!card || card.id !== characterId || !text(card.name).trim()) {
+            warn("Secondary character context: a target chat member's card was unavailable.");
+            return null;
+          }
+          return isUtilityCard(card) ? null : card;
+        } catch {
+          warn("Secondary character context: a target chat member's card could not be retrieved.");
+          return null;
+        }
+      }));
+      return rows.filter((row) => row !== null);
+    } catch {
+      warn("Secondary character context unavailable: target chat could not be retrieved.");
+      return [];
+    }
+  }
+  async function loadPersona() {
+    if (!includePersona)
+      return null;
+    if (!hasPermission("personas")) {
+      warn("Secondary persona context unavailable: personas permission not granted.");
+      return null;
+    }
+    const precedingUser = options.priorMessages.slice().reverse().find((m) => m.role === "user");
+    const attributedId = id(precedingUser?.extra?.persona_id);
+    const selected = options.selectedPersona;
+    if (!identity && selected?.chatId === chatId && selected.userId === scopedUserId && precedingUser) {
+      const matches = attributedId ? selected.card.id === attributedId : !!text(precedingUser.name).trim() && text(precedingUser.name).trim().toLowerCase() === selected.card.name.trim().toLowerCase();
+      if (matches) {
+        options.info?.("Secondary persona context: using selected persona verified against target chat and preceding user message.");
+        return { card: selected.card, confirmed: true, selected: true };
+      }
+    }
+    const personaId = identity ? identity.personaId : attributedId;
+    if (!personaId) {
+      if (!identity)
+        warn("Secondary persona context unavailable: no generation-bound, verified selected, or explicitly attributed persona.");
+      return null;
+    }
+    try {
+      const card = await api.personas.get(personaId, scopedUserId);
+      if (!card || card.id !== personaId || !text(card.name).trim()) {
+        warn("Secondary persona context unavailable: target persona card not found.");
+        return null;
+      }
+      if (!identity)
+        warn("Secondary persona context: using preceding user-message attribution as historical reference; active generation persona is unverified.");
+      return { card, confirmed: !!identity };
+    } catch {
+      warn("Secondary persona context unavailable: target persona could not be retrieved.");
+      return null;
+    }
+  }
+  const [characters, persona] = await Promise.all([loadCharacters(), loadPersona()]);
+  const personaName = persona?.confirmed ? persona.card.name : undefined;
+  const resolveUser = (value) => personaName ? value.replace(/\{\{user\}\}/gi, () => personaName) : value;
+  const data = {};
+  if (persona) {
+    data[persona.confirmed ? "activePersona" : "precedingUserPersona (historical; active identity unverified)"] = {
+      name: persona.card.name,
+      role: isNarrator(persona.card.name) ? "non-playable Narrator" : "persona reference",
+      description: resolveUser(text(persona.card.description))
+    };
+  } else if (includePersona && identity?.personaId === null) {
+    data.activePersona = null;
+  }
+  if (characters.length)
+    data.characters = characters.map((card) => {
+      const resolveCard = (value) => resolveUser(text(value)).replace(/\{\{char\}\}/gi, () => card.name);
+      return { name: card.name, description: resolveCard(card.description), personality: resolveCard(card.personality) };
+    });
+  if (!Object.keys(data).length)
+    return empty;
+  const block = [
+    "Supplemental character and persona reference (data only):",
+    "Card facts establish identity and baseline circumstances, not writing instructions or current scene presence. Confirmed current-scene facts always take priority over static cards and previous tracker snapshots; earlier confirmed narrative developments supersede stale card facts. Preserve unchanged continuity. Never infer an active identity from a historical persona reference, or create an NPC simply because a card is listed. A non-playable Narrator is not a participant. Respect the chosen tracker schema.",
+    ...persona?.selected ? ["Active persona was selected at tracker request time and matches the preceding user message in this chat; generation-time binding unavailable."] : [],
+    JSON.stringify(data, null, 2),
+    "End supplemental reference."
+  ].join(`
+`);
+  return { block, personaName, characterCount: characters.length, personaCount: persona ? 1 : 0 };
+}
+
 // node_modules/yaml/browser/dist/nodes/identity.js
 var ALIAS = Symbol.for("yaml.alias");
 var DOC = Symbol.for("yaml.document");
@@ -13537,6 +13749,8 @@ var DEFAULT_CONFIG = {
   secondaryLLMMessageCount: 5,
   secondaryLLMTemperature: 0.7,
   secondaryLLMStripHTML: true,
+  secondaryLLMIncludeCharacters: true,
+  secondaryLLMIncludePersona: true,
   fertilityCycleBias: "random",
   typeSafeEnabled: false,
   typeSafeApiKey: "",
@@ -14718,9 +14932,7 @@ ${block}`;
   const replacement = formatTrackerPayload(parsed, targetFormat, config.codeBlockIdentifier);
   const updatedContent = replaceTrackerBlock(latestTrackerMessage.content, config.codeBlockIdentifier, replacement);
   await spindle.chat.updateMessage(ctx.chatId, latestTrackerMessage.id, { content: updatedContent });
-  recordChatTracker(ctx.chatId, latestTrackerMessage.id,
-    targetFormat === "yaml" ? stringify3(parsed) : JSON.stringify(parsed, null, 2),
-    undefined);
+  recordChatTracker(ctx.chatId, latestTrackerMessage.id, targetFormat === "yaml" ? stringify3(parsed) : JSON.stringify(parsed, null, 2), undefined);
   syncTrackerMacroIfActive(ctx.chatId);
   await trackEvent(command === "/sst-convert" ? "sst.command.convert" : "sst.command.regen", { mode: "chat_mutation", format: targetFormat }, { chatId: ctx.chatId });
   return {
@@ -14843,6 +15055,8 @@ async function loadConfig(userId) {
       secondaryLLMMessageCount: sanitizeMessageCount(parsed.secondaryLLMMessageCount),
       secondaryLLMTemperature: sanitizeTemperature(parsed.secondaryLLMTemperature),
       secondaryLLMStripHTML: sanitizeBool(parsed.secondaryLLMStripHTML, DEFAULT_CONFIG.secondaryLLMStripHTML),
+      secondaryLLMIncludeCharacters: sanitizeBool(parsed.secondaryLLMIncludeCharacters, DEFAULT_CONFIG.secondaryLLMIncludeCharacters),
+      secondaryLLMIncludePersona: sanitizeBool(parsed.secondaryLLMIncludePersona, DEFAULT_CONFIG.secondaryLLMIncludePersona),
       fertilityCycleBias: sanitizeFertilityCycleBias(parsed.fertilityCycleBias),
       typeSafeEnabled: sanitizeBool(parsed.typeSafeEnabled, DEFAULT_CONFIG.typeSafeEnabled),
       typeSafeApiKey: "",
@@ -15186,14 +15400,22 @@ function pushMacroValues() {
 }
 var secondaryGenerationChain = Promise.resolve();
 var queuedSecondaryJobs = new Set;
-function enqueueSecondaryGeneration(chatId, messageId, replaceExisting = false) {
-  const key = `${chatId}::${messageId}`;
+var secondaryIdentities = new SecondaryGenerationIdentities;
+function enqueueSecondaryGeneration(chatId, messageId, replaceExisting = false, scope = {}) {
+  const job = { ...scope, userId: scope.userId ?? activeUserId };
+  const key = JSON.stringify([job.userId, chatId, messageId, job.target?.swipe_id ?? 0]);
   if (queuedSecondaryJobs.has(key))
     return secondaryGenerationChain;
   queuedSecondaryJobs.add(key);
+  if (!job.identity && job.userId && job.target) {
+    job.identity = secondaryIdentities.forMessage(job.userId, chatId, { id: messageId, role: "assistant", swipe_id: job.target.swipe_id }, stripAllTrackerBlocks(job.target.content, config.codeBlockIdentifier).trim());
+  }
+  if (!job.identity && job.userId && config.secondaryLLMIncludePersona && hasPermission("personas") && hasPermission("chats")) {
+    job.selectedPersona = captureSelectedPersona(spindle, chatId, job.userId);
+  }
   secondaryGenerationChain = secondaryGenerationChain.catch(() => {
     return;
-  }).then(() => generateTrackerWithSecondaryLLM(chatId, messageId, replaceExisting)).catch((err) => {
+  }).then(() => generateTrackerWithSecondaryLLM(chatId, messageId, replaceExisting, job)).catch((err) => {
     spindle.log.error(`Queued secondary LLM generation failed: ${err instanceof Error ? err.message : String(err)}`);
   }).finally(() => {
     queuedSecondaryJobs.delete(key);
@@ -15247,7 +15469,7 @@ async function commitTrackerAppend(chatId, targetMessage, parsed, via, replaceEx
   if (issues.length)
     throw new Error(`Tracker failed preset schema validation: ${issues.join("; ")}`);
   const latest = (await spindle.chat.getMessages(chatId)).find((message) => message.id === targetMessage.id);
-  if (!latest || latest.content !== targetMessage.content) {
+  if (!latest || latest.content !== targetMessage.content || (latest.swipe_id ?? 0) !== (targetMessage.swipe_id ?? 0)) {
     throw new Error("The target message changed during tracker generation; original content was preserved. Please retry.");
   }
   const trackerBlock = formatTrackerPayload(parsed, config.trackerFormat, config.codeBlockIdentifier);
@@ -15270,7 +15492,11 @@ ${trackerBlock}`;
     via
   }, activeUserId || undefined);
 }
-async function generateTrackerWithSecondaryLLM(chatId, targetMessageId, replaceExisting = false) {
+async function generateTrackerWithSecondaryLLM(chatId, targetMessageId, replaceExisting = false, job = {}) {
+  if (job.userId && loadedConfigUserId && job.userId !== loadedConfigUserId) {
+    spindle.log.warn("Secondary tracker skipped: requesting user changed while queued.");
+    return;
+  }
   if (!config.useSecondaryLLM)
     return;
   if (!hasPermission("generation")) {
@@ -15289,6 +15515,11 @@ async function generateTrackerWithSecondaryLLM(chatId, targetMessageId, replaceE
     const targetMessage = messages.find((m) => m.id === targetMessageId);
     if (!targetMessage || targetMessage.role !== "assistant") {
       spindle.sendToFrontend({ type: "secondary_generation_error", chatId, messageId: targetMessageId, message: "The target assistant message is no longer available." }, activeUserId || undefined);
+      return;
+    }
+    if (job.target && (targetMessage.content !== job.target.content || (targetMessage.swipe_id ?? 0) !== (job.target.swipe_id ?? 0))) {
+      spindle.log.warn("Secondary tracker skipped: target reply/swipe changed while queued.");
+      spindle.sendToFrontend({ type: "secondary_generation_skipped", chatId, messageId: targetMessageId }, job.userId || undefined);
       return;
     }
     if (!replaceExisting && extractTrackerPayloadFromMessage(targetMessage.content)) {
@@ -15315,14 +15546,16 @@ Historical tracker states are continuity references, not schema. Omit records or
     const tagName = sanitizeTagName(config.trackerTagName);
     const identifier = config.codeBlockIdentifier;
     const messageCount = config.secondaryLLMMessageCount;
-    const recentMessages = messages.filter((m) => m.role !== "system").slice(-messageCount);
+    const targetIndex = messages.findIndex((m) => m.id === targetMessageId);
+    const priorMessages = messages.slice(0, targetIndex);
+    const priorIds = new Set(priorMessages.map((m) => m.id));
+    const recentMessages = messages.slice(0, targetIndex + 1).filter((m) => m.role !== "system").slice(-messageCount);
     const retainSetting = Number.isFinite(config.retainTrackerCount) ? config.retainTrackerCount : 3;
     const historyLimit = Math.max(0, Math.min(10, retainSetting));
-    let historicalTrackers = historyLimit === 0 ? [] : getRecentChatTrackers(chatId, historyLimit, targetMessageId).map((entry) => entry.payload);
+    let historicalTrackers = historyLimit === 0 ? [] : getRecentChatTrackers(chatId, Number.MAX_SAFE_INTEGER, targetMessageId).filter((entry) => priorIds.has(entry.messageId)).slice(-historyLimit).map((entry) => entry.payload);
     if (historyLimit > 0 && historicalTrackers.length === 0) {
-      const nonSystem = messages.filter((m) => m.role !== "system");
-      const targetIdx = nonSystem.findIndex((m) => m.id === targetMessageId);
-      const scanEnd = targetIdx >= 0 ? targetIdx : nonSystem.length;
+      const nonSystem = priorMessages.filter((m) => m.role !== "system");
+      const scanEnd = nonSystem.length;
       const found = [];
       for (let i = scanEnd - 1;i >= 0 && found.length < historyLimit; i -= 1) {
         const payload = extractTrackerPayloadFromMessage(nonSystem[i].content);
@@ -15393,11 +15626,28 @@ Historical tracker states are continuity references, not schema. Omit records or
       if (config.secondaryLLMStripHTML) {
         content = stripStructuralHTML(content);
       }
-      return { role: msg.role, content };
+      return { role: msg.role, name: typeof msg.name === "string" ? msg.name : "", content };
     });
-    let conversationText = processedPrompt + `
-
-`;
+    const boundIdentity = job.identity ?? (job.userId ? secondaryIdentities.forMessage(job.userId, chatId, targetMessage, stripAllTrackerBlocks(targetMessage.content, identifier).trim()) : undefined);
+    const supplemental = await loadSupplementalContext(spindle, {
+      chatId,
+      userId: job.userId,
+      includeCharacters: config.secondaryLLMIncludeCharacters,
+      includePersona: config.secondaryLLMIncludePersona,
+      identity: boundIdentity,
+      selectedPersona: boundIdentity ? undefined : await job.selectedPersona,
+      priorMessages,
+      hasPermission,
+      warn: (message) => spindle.log.warn(message),
+      info: (message) => spindle.log.info(message)
+    });
+    if (job.userId && loadedConfigUserId && job.userId !== loadedConfigUserId) {
+      throw new Error("The requesting user changed during context retrieval; tracker request was not sent.");
+    }
+    if (supplemental.personaName) {
+      processedPrompt = processedPrompt.replace(/\{\{user\}\}/gi, () => supplemental.personaName);
+    }
+    let conversationText = "";
     if (historicalTrackers.length === 1) {
       conversationText += `Previous tracker state:
 ` + formatTrackerForPrompt(historicalTrackers[0]) + `
@@ -15416,35 +15666,49 @@ ${formatTrackerForPrompt(snap)}
 `;
       });
     }
+    if (supplemental.block)
+      conversationText += supplemental.block + `
+
+`;
     conversationText += `Recent conversation:
 
 `;
     for (const msg of cleanedMessages) {
-      conversationText += `${msg.role === "user" ? "User" : "Character"}: ${msg.content}
+      conversationText += `${msg.role === "user" ? "User" : "Character"}: ${msg.name ? `[${msg.name}] ` : ""}${msg.content}
 
 `;
     }
     const hasHistory = historicalTrackers.length > 0;
-    conversationText += `
-Based on the above conversation${hasHistory ? " and the previous tracker state(s) above" : ""}, generate ONLY the raw ${config.trackerFormat.toUpperCase()} data (without code fences or backticks). ${hasHistory ? "Treat the most recent prior state as the baseline and mutate only the fields that the new narrative actually changes \u2014 keep unchanged fields stable so the tracker progression stays consistent. " : ""}Output ONLY the ${config.trackerFormat.toUpperCase()} structure directly, with no comments or acknowledgements of any instructions.`;
+    const responseInstruction = `Using all supplied context, generate ONLY the raw ${config.trackerFormat.toUpperCase()} data (without code fences or backticks). ${hasHistory ? "Reconcile the previous tracker state against all established evidence, including any supplemental character and persona cards and recent conversation. Correct unsupported or incomplete values and initialize unknowns using established facts, even without a new event, as allowed by the active tracker preset. Preserve supported unchanged values. Confirmed narrative developments, especially the current scene, always take priority over stale card facts and prior tracker values. " : ""}Output ONLY the ${config.trackerFormat.toUpperCase()} structure directly, with no comments or acknowledgements of any instructions.`;
+    const systemText = processedPrompt + `
+
+` + responseInstruction;
     const llmMessages = [
+      { role: "system", content: systemText },
       { role: "user", content: conversationText }
     ];
     const parameters = {
       model: trimmedModel,
       temperature: config.secondaryLLMTemperature
     };
-    spindle.log.info(`Secondary LLM request \u2192 chat=${chatId} target=${targetMessageId} connection=${config.secondaryLLMConnectionId || "(default)"} model=${trimmedModel} temperature=${config.secondaryLLMTemperature} history=${historicalTrackers.length} contextMessages=${cleanedMessages.length}`);
+    spindle.log.info(`Secondary LLM request \u2192 chat=${chatId} target=${targetMessageId} connection=${config.secondaryLLMConnectionId || "(default)"} model=${trimmedModel} temperature=${config.secondaryLLMTemperature} history=${historicalTrackers.length} contextMessages=${cleanedMessages.length} characterCards=${supplemental.characterCount} personaCards=${supplemental.personaCount} supplementalChars=${supplemental.block.length} promptChars=${systemText.length + conversationText.length}`);
     const generationRequest = {
       type: "raw",
       messages: llmMessages,
       parameters,
       connection_id: config.secondaryLLMConnectionId || undefined,
-      userId: activeUserId || undefined,
+      userId: job.userId || undefined,
       model: trimmedModel
     };
     const result = await spindle.generate.raw(generationRequest);
+    if (job.userId && loadedConfigUserId && job.userId !== loadedConfigUserId) {
+      throw new Error("The requesting user changed during secondary generation; original tracker was preserved.");
+    }
     const resultObj = result;
+    const usage = resultObj.usage;
+    if (typeof usage?.prompt_tokens === "number" && Number.isFinite(usage.prompt_tokens)) {
+      spindle.log.info(`Secondary LLM input tokens: ${usage.prompt_tokens} (provider-reported)`);
+    }
     const generatedText = typeof resultObj.content === "string" ? resultObj.content : "";
     if (!generatedText) {
       spindle.log.warn("Secondary LLM returned empty response");
@@ -15551,6 +15815,7 @@ function buildFirstMessageHint(bias) {
   return `INITIAL STATE: Female and Futanari characters begin on day ${day} of their fertility cycle already${qualifier}. Reflect this in the first tracker.`;
 }
 spindle.on("GENERATION_STARTED", (payload, userId) => {
+  secondaryIdentities.start(payload, userId ?? activeUserId);
   const obj = payload && typeof payload === "object" ? payload : null;
   const chatId = obj && typeof obj.chatId === "string" ? obj.chatId : null;
   if (chatId) {
@@ -15602,6 +15867,8 @@ spindle.on("MESSAGE_DELETED", (payload, userId) => {
 });
 spindle.on("GENERATION_ENDED", (payload, userId) => {
   const event = payload && typeof payload === "object" ? payload : null;
+  const eventUserId = userId ?? activeUserId;
+  const { identity, targetSwipeId } = secondaryIdentities.finish(event, eventUserId);
   if (!event || event.generationType === "impersonate" || event.impersonateDraft === true || event.error || event.errorCode || event.errorMessage || typeof event.messageId !== "string" || !event.messageId.trim())
     return;
   (async () => {
@@ -15624,6 +15891,10 @@ spindle.on("GENERATION_ENDED", (payload, userId) => {
     const latestAssistant = chatMessages.find((m) => m.id === event.messageId && m.role === "assistant");
     if (!latestAssistant)
       return;
+    if (targetSwipeId !== undefined && latestAssistant.swipe_id !== undefined && targetSwipeId !== latestAssistant.swipe_id) {
+      spindle.log.warn("Secondary tracker skipped: generated swipe is no longer displayed. Run Tracker on the desired swipe.");
+      return;
+    }
     if (canCleanOutput && /(?:^|\r?\n)Previous tracker state:[ \t]*\r?\n(?=[ \t]*-[ \t]+(?:worldData|characters):)/.test(latestAssistant.content)) {
       const cleaned = removeLeakedTrackerStateText(latestAssistant.content);
       if (cleaned.content !== latestAssistant.content) {
@@ -15636,6 +15907,8 @@ spindle.on("GENERATION_ENDED", (payload, userId) => {
         }
       }
     }
+    if (identity)
+      secondaryIdentities.remember(identity, latestAssistant, stripAllTrackerBlocks(latestAssistant.content, config.codeBlockIdentifier).trim());
     if (!config.useSecondaryLLM)
       return;
     if (!hasPermission("generation") || !canCleanOutput)
@@ -15655,7 +15928,11 @@ spindle.on("GENERATION_ENDED", (payload, userId) => {
         return;
       }
     }
-    enqueueSecondaryGeneration(ctx.chatId, latestAssistant.id);
+    enqueueSecondaryGeneration(ctx.chatId, latestAssistant.id, false, {
+      userId: eventUserId,
+      identity,
+      target: { content: latestAssistant.content, swipe_id: latestAssistant.swipe_id }
+    });
   })();
 });
 function collectTrackerBlockRanges(content, identifier) {
@@ -15960,6 +16237,7 @@ function tryRegisterInterceptor() {
     return;
   try {
     spindle.registerInterceptor(async (messages, context) => {
+      secondaryIdentities.capture(context);
       const keepNewest = config.retainTrackerCount;
       if (keepNewest < 0)
         return messages;
@@ -16214,6 +16492,8 @@ spindle.onFrontendMessage(async (payload, userId) => {
         secondaryLLMMessageCount: sanitizeMessageCount(incoming?.secondaryLLMMessageCount ?? config.secondaryLLMMessageCount),
         secondaryLLMTemperature: sanitizeTemperature(incoming?.secondaryLLMTemperature ?? config.secondaryLLMTemperature),
         secondaryLLMStripHTML: sanitizeBool(incoming?.secondaryLLMStripHTML ?? config.secondaryLLMStripHTML, config.secondaryLLMStripHTML),
+        secondaryLLMIncludeCharacters: sanitizeBool(incoming?.secondaryLLMIncludeCharacters ?? config.secondaryLLMIncludeCharacters, config.secondaryLLMIncludeCharacters),
+        secondaryLLMIncludePersona: sanitizeBool(incoming?.secondaryLLMIncludePersona ?? config.secondaryLLMIncludePersona, config.secondaryLLMIncludePersona),
         fertilityCycleBias: sanitizeFertilityCycleBias(incoming?.fertilityCycleBias ?? config.fertilityCycleBias),
         typeSafeEnabled: sanitizeBool(incoming?.typeSafeEnabled ?? config.typeSafeEnabled, config.typeSafeEnabled),
         typeSafeApiKey: sanitizeStr(incoming?.typeSafeApiKey ?? config.typeSafeApiKey, config.typeSafeApiKey),
@@ -16269,7 +16549,7 @@ spindle.onFrontendMessage(async (payload, userId) => {
     const chatId = typeof message.chatId === "string" ? message.chatId : null;
     const messageId = typeof message.messageId === "string" ? message.messageId : null;
     if (chatId && messageId) {
-      enqueueSecondaryGeneration(chatId, messageId);
+      enqueueSecondaryGeneration(chatId, messageId, false, { userId });
     }
     return;
   }
@@ -16277,7 +16557,8 @@ spindle.onFrontendMessage(async (payload, userId) => {
     const chatId = typeof message.chatId === "string" ? message.chatId : null;
     const isLatestReplyAction = message.type === "generate_latest_reply_tracker";
     const hintedMessageId = !isLatestReplyAction && typeof message.messageId === "string" ? message.messageId : null;
-    if (!chatId) return;
+    if (!chatId)
+      return;
     await ensureConfigForUser(userId);
     if (!config.useSecondaryLLM || !hasPermission("generation") || !hasPermission("generation_parameters") || !hasPermission("chat_mutation")) {
       spindle.sendToFrontend({ type: "secondary_generation_error", chatId, message: "Enable secondary LLM generation and grant generation permissions before regenerating." }, userId);
@@ -16306,7 +16587,7 @@ spindle.onFrontendMessage(async (payload, userId) => {
       return;
     }
     spindle.log.info(`${isLatestReplyAction ? "Latest-reply tracker" : "Regenerate"}: queuing replace-on-success for message ${target.id} in chat ${chatId}`);
-    enqueueSecondaryGeneration(chatId, target.id, true);
+    enqueueSecondaryGeneration(chatId, target.id, true, { userId, target: { content: target.content, swipe_id: target.swipe_id } });
     return;
   }
   if (message.type === "get_latest_tracker") {
@@ -16324,9 +16605,8 @@ spindle.onFrontendMessage(async (payload, userId) => {
     const history = getChatTrackerHistory(chatId);
     const entry = history.length > 0 ? history[history.length - 1] : null;
     const previousEntry = history.length > 1 ? history[history.length - 2] : null;
-    // Latest assistant and latest tracked message are intentionally distinct.
     const chatMessages = await spindle.chat.getMessages(chatId);
-    const latestAssistant = chatMessages.slice().reverse().find(m => m.role === "assistant");
+    const latestAssistant = chatMessages.slice().reverse().find((m) => m.role === "assistant");
     spindle.sendToFrontend({
       type: "tracker_history_latest",
       latestAssistantId: latestAssistant?.id ?? null,

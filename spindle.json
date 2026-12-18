@@ -1,5 +1,5 @@
 {
-  "version": "1.5.5",
+  "version": "1.6.5",
   "name": "Silly Sim Tracker - Thanatos Edition",
   "identifier": "silly_sim_tracker",
   "author": "Thanatos",
@@ -11,6 +11,8 @@
     "ephemeral_storage",
     "chat_mutation",
     "chats",
+    "characters",
+    "personas",
     "event_tracking",
     "generation",
     "generation_parameters",

@@ -40,6 +40,8 @@ type TrackerConfig = {
   secondaryLLMMessageCount: number;
   secondaryLLMTemperature: number;
   secondaryLLMStripHTML: boolean;
+  secondaryLLMIncludeCharacters: boolean;
+  secondaryLLMIncludePersona: boolean;
   fertilityCycleBias: FertilityCycleBias;
   typeSafeEnabled: boolean;
   typeSafeApiKey: string;
@@ -79,6 +81,8 @@ const DEFAULT_CONFIG: TrackerConfig = {
   secondaryLLMMessageCount: 5,
   secondaryLLMTemperature: 0.7,
   secondaryLLMStripHTML: true,
+  secondaryLLMIncludeCharacters: true,
+  secondaryLLMIncludePersona: true,
   fertilityCycleBias: "random",
   typeSafeEnabled: false,
   typeSafeApiKey: "",
@@ -738,6 +742,9 @@ const PANEL_HTML = `
         </label>
         <label>Context Messages<input id="sst-lumi-llm-msgcount" type="number" min="1" max="50" value="5" /></label>
         <label>Temperature<input id="sst-lumi-llm-temp" type="number" min="0" max="2" step="0.1" value="0.7" /></label>
+        <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-characters" type="checkbox" checked />Include Character Context</label>
+        <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-persona" type="checkbox" checked />Include Persona Context</label>
+        <div class="sst-lumi-pack-hint">Includes active RP card names, descriptions and personalities, and the target persona’s name and description. Scenario fields are excluded from tracker context. Confirmed story events take precedence over card information.</div>
         <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-strip" type="checkbox" checked />Strip structural HTML from context</label>
         <label class="sst-lumi-checkbox"><input id="sst-lumi-manual-button" type="checkbox" />Show manual tracker button in chat</label>
         <button id="sst-lumi-llm-regenerate" type="button" class="sst-lumi-llm-regenerate" disabled>Regenerate Last Tracker</button>
@@ -1887,6 +1894,10 @@ export function setup(ctx: SpindleFrontendContext) {
     if (llmMsgCount) llmMsgCount.value = String(config.secondaryLLMMessageCount);
     if (llmTemp) llmTemp.value = String(config.secondaryLLMTemperature);
     if (llmStrip) llmStrip.checked = config.secondaryLLMStripHTML;
+    const llmCharacters = byId<HTMLInputElement>("sst-lumi-llm-characters");
+    const llmPersona = byId<HTMLInputElement>("sst-lumi-llm-persona");
+    if (llmCharacters) llmCharacters.checked = config.secondaryLLMIncludeCharacters;
+    if (llmPersona) llmPersona.checked = config.secondaryLLMIncludePersona;
     const tsEnable = byId<HTMLInputElement>("sst-lumi-ts-enable");
     const tsKey = byId<HTMLInputElement>("sst-lumi-ts-key");
     const tsModel = byId<HTMLInputElement>("sst-lumi-ts-model");
@@ -2590,6 +2601,8 @@ export function setup(ctx: SpindleFrontendContext) {
       secondaryLLMMessageCount: typeof incoming.secondaryLLMMessageCount === "number" ? incoming.secondaryLLMMessageCount : DEFAULT_CONFIG.secondaryLLMMessageCount,
       secondaryLLMTemperature: typeof incoming.secondaryLLMTemperature === "number" ? incoming.secondaryLLMTemperature : DEFAULT_CONFIG.secondaryLLMTemperature,
       secondaryLLMStripHTML: typeof incoming.secondaryLLMStripHTML === "boolean" ? incoming.secondaryLLMStripHTML : DEFAULT_CONFIG.secondaryLLMStripHTML,
+      secondaryLLMIncludeCharacters: typeof incoming.secondaryLLMIncludeCharacters === "boolean" ? incoming.secondaryLLMIncludeCharacters : DEFAULT_CONFIG.secondaryLLMIncludeCharacters,
+      secondaryLLMIncludePersona: typeof incoming.secondaryLLMIncludePersona === "boolean" ? incoming.secondaryLLMIncludePersona : DEFAULT_CONFIG.secondaryLLMIncludePersona,
       fertilityCycleBias:
         typeof incoming.fertilityCycleBias === "string" && (FERTILITY_CYCLE_BIAS_VALUES as readonly string[]).includes(incoming.fertilityCycleBias)
           ? (incoming.fertilityCycleBias as FertilityCycleBias)
@@ -2908,6 +2921,8 @@ export function setup(ctx: SpindleFrontendContext) {
       secondaryLLMMessageCount: Math.max(1, Math.min(50, Math.floor(Number(llmMsgCount?.value) || 5))),
       secondaryLLMTemperature: Math.max(0, Math.min(2, Number(llmTemp?.value) || 0.7)),
       secondaryLLMStripHTML: Boolean(llmStrip?.checked),
+      secondaryLLMIncludeCharacters: byId<HTMLInputElement>("sst-lumi-llm-characters")?.checked ?? config.secondaryLLMIncludeCharacters,
+      secondaryLLMIncludePersona: byId<HTMLInputElement>("sst-lumi-llm-persona")?.checked ?? config.secondaryLLMIncludePersona,
       fertilityCycleBias: (FERTILITY_CYCLE_BIAS_VALUES as readonly string[]).includes(cycleBiasSelect?.value || "")
         ? (cycleBiasSelect!.value as FertilityCycleBias)
         : DEFAULT_CONFIG.fertilityCycleBias,

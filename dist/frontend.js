@@ -18845,6 +18845,8 @@ var DEFAULT_CONFIG = {
   secondaryLLMMessageCount: 5,
   secondaryLLMTemperature: 0.7,
   secondaryLLMStripHTML: true,
+  secondaryLLMIncludeCharacters: true,
+  secondaryLLMIncludePersona: true,
   fertilityCycleBias: "random",
   typeSafeEnabled: false,
   typeSafeApiKey: "",
@@ -19391,6 +19393,9 @@ var PANEL_HTML = `
         </label>
         <label>Context Messages<input id="sst-lumi-llm-msgcount" type="number" min="1" max="50" value="5" /></label>
         <label>Temperature<input id="sst-lumi-llm-temp" type="number" min="0" max="2" step="0.1" value="0.7" /></label>
+        <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-characters" type="checkbox" checked />Include Character Context</label>
+        <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-persona" type="checkbox" checked />Include Persona Context</label>
+        <div class="sst-lumi-pack-hint">Includes active RP card names, descriptions and personalities, and the target persona’s name and description. Scenario fields are excluded from tracker context. Confirmed story events take precedence over card information.</div>
         <label class="sst-lumi-checkbox"><input id="sst-lumi-llm-strip" type="checkbox" checked />Strip structural HTML from context</label>
         <label class="sst-lumi-checkbox"><input id="sst-lumi-manual-button" type="checkbox" />Show manual tracker button in chat</label>
         <button id="sst-lumi-llm-regenerate" type="button" class="sst-lumi-llm-regenerate" disabled>Regenerate Last Tracker</button>
@@ -20160,33 +20165,40 @@ function setup(ctx) {
   let manualMountChat = null;
   let manualMountId = null;
   let manualRetry = false;
-  const narrativeBusy = new Set();
-  const secondaryBusy = new Set();
+  const narrativeBusy = new Set;
+  const secondaryBusy = new Set;
   const detachManualButton = () => {
-    if (manualMount) ctx.dom.uninject(manualMount);
+    if (manualMount)
+      ctx.dom.uninject(manualMount);
     manualMount = null;
     manualMountChat = null;
     manualMountId = null;
   };
-  const canShowManualButton = () => configReady && config.showManualTrackerButton &&
-    config.useSecondaryLLM && ["generation", "chat_mutation", "generation_parameters"].every(p => grantedPermissions.includes(p));
-  const manualBusy = (chatId) => narrativeBusy.has(chatId) || secondaryBusy.has(chatId) ||
-    manualTrackerAction?.chatId === chatId || latestTrackerRequestsInFlight.has(chatId);
+  const canShowManualButton = () => configReady && config.showManualTrackerButton && config.useSecondaryLLM && ["generation", "chat_mutation", "generation_parameters"].every((p) => grantedPermissions.includes(p));
+  const manualBusy = (chatId) => narrativeBusy.has(chatId) || secondaryBusy.has(chatId) || manualTrackerAction?.chatId === chatId || latestTrackerRequestsInFlight.has(chatId);
   const refreshManualButton = () => {
     const chatId = currentChatId, id = latestAssistantId;
-    if (!canShowManualButton() || !chatId || !id) { detachManualButton(); return; }
-    if (manualMount && (manualMountChat !== chatId || manualMountId !== id)) detachManualButton();
+    if (!canShowManualButton() || !chatId || !id) {
+      detachManualButton();
+      return;
+    }
+    if (manualMount && (manualMountChat !== chatId || manualMountId !== id))
+      detachManualButton();
     if (!manualMount) {
       const messageNode = ctx.dom.findMessageElement(id);
-      if (!messageNode) return;
+      if (!messageNode)
+        return;
       manualMount = ctx.dom.inject(messageNode, '<div class="sst-chat-action"><button type="button" class="sst-lumi-llm-regenerate"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 8a7 7 0 0 1 12-2l2 6M4 12l2 6a7 7 0 0 0 12-2"/></svg><span></span></button></div>', "beforeend");
       manualMountChat = chatId;
       manualMountId = id;
       const button = manualMount.querySelector("button");
-      if (!button) { detachManualButton(); return; }
+      if (!button) {
+        detachManualButton();
+        return;
+      }
       button.addEventListener("click", () => {
-        if (!canShowManualButton() || currentChatId !== chatId || latestAssistantId !== id || manualBusy(chatId)) return;
-        // Reject stale clicks at the backend too; never target a different reply silently.
+        if (!canShowManualButton() || currentChatId !== chatId || latestAssistantId !== id || manualBusy(chatId))
+          return;
         manualTrackerAction = { chatId, kind: "latest-reply" };
         manualRetry = false;
         setLLMStatus("Generating tracker for the latest AI reply...", "generating");
@@ -20195,34 +20207,35 @@ function setup(ctx) {
       });
     }
     const button = manualMount.querySelector("button");
-    if (!button) return;
+    if (!button)
+      return;
     const generating = secondaryBusy.has(chatId) || manualTrackerAction?.chatId === chatId;
-    const label = generating ? "Generating Tracker…" : manualRetry ? "Retry Tracker" :
-      latestAssistantTracked ? "Regenerate Tracker" : "Generate Tracker";
+    const label = generating ? "Generating Tracker…" : manualRetry ? "Retry Tracker" : latestAssistantTracked ? "Regenerate Tracker" : "Generate Tracker";
     button.disabled = manualBusy(chatId);
     const span = button.querySelector("span");
-    if (span) span.textContent = label;
+    if (span)
+      span.textContent = label;
     button.title = label;
     button.setAttribute("aria-label", label);
   };
-
   const removePanelStyle = ctx.dom.addStyle(PANEL_CSS);
   let configDrawer = null;
   try {
     configDrawer = ctx.ui.registerDrawerTab({
-      id: "settings", title: "SimTracker", shortName: "Tracker",
+      id: "settings",
+      title: "SimTracker",
+      shortName: "Tracker",
       description: "Configure tracker templates and secondary generation",
       keywords: ["tracker", "sim", "generation", "templates"],
-      iconSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>',
+      iconSvg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>'
     });
-  } catch {
-    // Older hosts may not support drawer registration.
-  }
+  } catch {}
   const mountRoot = configDrawer?.root || ctx.ui.mount("settings_extensions");
   const stalePanels = document.querySelectorAll("#sst-lumi-panel");
   stalePanels.forEach((node) => node.remove());
   panelRoot = ctx.dom.inject(mountRoot, PANEL_HTML, "beforeend");
-  if (configDrawer) panelRoot.classList.add("sst-drawer-config");
+  if (configDrawer)
+    panelRoot.classList.add("sst-drawer-config");
   renderCapabilities([], [], null);
   mountTemplateOptions(config);
   const applyHideStyle = () => {
@@ -20395,15 +20408,23 @@ function setup(ctx) {
     const llmMsgCount = byId("sst-lumi-llm-msgcount");
     const llmTemp = byId("sst-lumi-llm-temp");
     const llmStrip = byId("sst-lumi-llm-strip");
-    if (llmEnable) llmEnable.checked = config.useSecondaryLLM;
+    if (llmEnable)
+      llmEnable.checked = config.useSecondaryLLM;
     const manualButtonSetting = byId("sst-lumi-manual-button");
-    if (manualButtonSetting) manualButtonSetting.checked = config.showManualTrackerButton;
+    if (manualButtonSetting)
+      manualButtonSetting.checked = config.showManualTrackerButton;
     if (llmMsgCount)
       llmMsgCount.value = String(config.secondaryLLMMessageCount);
     if (llmTemp)
       llmTemp.value = String(config.secondaryLLMTemperature);
     if (llmStrip)
       llmStrip.checked = config.secondaryLLMStripHTML;
+    const llmCharacters = byId("sst-lumi-llm-characters");
+    const llmPersona = byId("sst-lumi-llm-persona");
+    if (llmCharacters)
+      llmCharacters.checked = config.secondaryLLMIncludeCharacters;
+    if (llmPersona)
+      llmPersona.checked = config.secondaryLLMIncludePersona;
     const tsEnable = byId("sst-lumi-ts-enable");
     const tsKey = byId("sst-lumi-ts-key");
     const tsModel = byId("sst-lumi-ts-model");
@@ -20893,20 +20914,23 @@ function setup(ctx) {
     }
     if (obj?.type === "secondary_generation_started") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
-      if (responseChatId) secondaryBusy.add(responseChatId);
+      if (responseChatId)
+        secondaryBusy.add(responseChatId);
       if (!isActivityForActiveChat(responseChatId))
         return;
       const kind = manualTrackerAction?.chatId === responseChatId ? manualTrackerAction.kind : null;
       setLLMStatus(kind === "latest-reply" ? "Generating tracker for latest AI reply..." : kind === "last-tracker" ? "Regenerating last existing tracker..." : "Generating tracker data...", "generating");
       setStatus("Secondary LLM generating...");
       const startedId = typeof obj.messageId === "string" ? obj.messageId : null;
-      if (startedId) showGeneratingIndicator(startedId);
+      if (startedId)
+        showGeneratingIndicator(startedId);
       refreshManualButton();
       return;
     }
     if (obj?.type === "secondary_generation_complete") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
-      if (responseChatId) secondaryBusy.delete(responseChatId);
+      if (responseChatId)
+        secondaryBusy.delete(responseChatId);
       if (!isActivityForActiveChat(responseChatId))
         return;
       const kind = manualTrackerAction?.chatId === responseChatId ? manualTrackerAction.kind : null;
@@ -20917,15 +20941,21 @@ function setup(ctx) {
       const messageId = typeof obj.messageId === "string" ? obj.messageId : null;
       if (messageId)
         hideGeneratingIndicator(messageId);
-      if (content) handleContent(content, messageId);
-      if (messageId === latestAssistantId) { latestAssistantTracked = true; manualRetry = false; }
+      if (content)
+        handleContent(content, messageId);
+      if (messageId === latestAssistantId) {
+        latestAssistantTracked = true;
+        manualRetry = false;
+      }
       refreshManualButton();
-      if (currentChatId) requestLatestTracker(currentChatId, true);
+      if (currentChatId)
+        requestLatestTracker(currentChatId, true);
       return;
     }
     if (obj?.type === "secondary_generation_skipped") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
-      if (responseChatId) secondaryBusy.delete(responseChatId);
+      if (responseChatId)
+        secondaryBusy.delete(responseChatId);
       if (!isActivityForActiveChat(responseChatId))
         return;
       if (manualTrackerAction?.chatId === responseChatId)
@@ -20933,13 +20963,15 @@ function setup(ctx) {
       setLLMStatus("No tracker changes needed (TypeSafe gate)");
       setStatus("Tracker unchanged — TypeSafe gate found no state changes.");
       const skippedId = typeof obj.messageId === "string" ? obj.messageId : null;
-      if (skippedId) hideGeneratingIndicator(skippedId);
+      if (skippedId)
+        hideGeneratingIndicator(skippedId);
       refreshManualButton();
       return;
     }
     if (obj?.type === "secondary_generation_error") {
       const responseChatId = typeof obj.chatId === "string" ? obj.chatId : null;
-      if (responseChatId) secondaryBusy.delete(responseChatId);
+      if (responseChatId)
+        secondaryBusy.delete(responseChatId);
       if (!isActivityForActiveChat(responseChatId))
         return;
       const msg = typeof obj.message === "string" ? obj.message : "Generation failed";
@@ -20947,10 +20979,13 @@ function setup(ctx) {
         manualTrackerAction = null;
       setLLMStatus(msg, "error");
       const errorId = typeof obj.messageId === "string" ? obj.messageId : null;
-      if (errorId) hideGeneratingIndicator(errorId);
-      if (!errorId || errorId === latestAssistantId) manualRetry = true;
+      if (errorId)
+        hideGeneratingIndicator(errorId);
+      if (!errorId || errorId === latestAssistantId)
+        manualRetry = true;
       refreshManualButton();
-      if (currentChatId) requestLatestTracker(currentChatId, true);
+      if (currentChatId)
+        requestLatestTracker(currentChatId, true);
       return;
     }
     if (obj?.type === "tracker_history_latest") {
@@ -20969,7 +21004,8 @@ function setup(ctx) {
       }
       awaitingLatestTrackerChatId = null;
       const nextAssistantId = typeof obj.latestAssistantId === "string" ? obj.latestAssistantId : null;
-      if (latestAssistantId !== nextAssistantId) manualRetry = false;
+      if (latestAssistantId !== nextAssistantId)
+        manualRetry = false;
       latestAssistantId = nextAssistantId;
       latestAssistantTracked = obj.latestAssistantTracked === true;
       refreshManualButton();
@@ -21032,6 +21068,8 @@ function setup(ctx) {
       secondaryLLMMessageCount: typeof incoming.secondaryLLMMessageCount === "number" ? incoming.secondaryLLMMessageCount : DEFAULT_CONFIG.secondaryLLMMessageCount,
       secondaryLLMTemperature: typeof incoming.secondaryLLMTemperature === "number" ? incoming.secondaryLLMTemperature : DEFAULT_CONFIG.secondaryLLMTemperature,
       secondaryLLMStripHTML: typeof incoming.secondaryLLMStripHTML === "boolean" ? incoming.secondaryLLMStripHTML : DEFAULT_CONFIG.secondaryLLMStripHTML,
+      secondaryLLMIncludeCharacters: typeof incoming.secondaryLLMIncludeCharacters === "boolean" ? incoming.secondaryLLMIncludeCharacters : DEFAULT_CONFIG.secondaryLLMIncludeCharacters,
+      secondaryLLMIncludePersona: typeof incoming.secondaryLLMIncludePersona === "boolean" ? incoming.secondaryLLMIncludePersona : DEFAULT_CONFIG.secondaryLLMIncludePersona,
       fertilityCycleBias: typeof incoming.fertilityCycleBias === "string" && FERTILITY_CYCLE_BIAS_VALUES.includes(incoming.fertilityCycleBias) ? incoming.fertilityCycleBias : DEFAULT_CONFIG.fertilityCycleBias,
       typeSafeEnabled: typeof incoming.typeSafeEnabled === "boolean" ? incoming.typeSafeEnabled : DEFAULT_CONFIG.typeSafeEnabled,
       typeSafeApiKey: typeof incoming.typeSafeApiKey === "string" ? incoming.typeSafeApiKey : DEFAULT_CONFIG.typeSafeApiKey,
@@ -21083,7 +21121,8 @@ function setup(ctx) {
     return typeof nested?.chatId === "string" ? nested.chatId : typeof nested?.chat_id === "string" ? nested.chat_id : null;
   };
   const handleChatSwitch = (chatId) => {
-    if (chatId === currentChatId) return;
+    if (chatId === currentChatId)
+      return;
     detachManualButton();
     latestAssistantId = null;
     latestAssistantTracked = false;
@@ -21096,7 +21135,8 @@ function setup(ctx) {
     updateRegenerateButton();
     resetChatState();
     renderEmpty("When a message includes a tracker tag, cards will appear here.");
-    if (chatId) requestLatestTracker(chatId);
+    if (chatId)
+      requestLatestTracker(chatId);
     if (configReady) {
       requestAnimationFrame(() => requestAnimationFrame(() => {
         inlineProcessor.processAll();
@@ -21165,9 +21205,11 @@ function setup(ctx) {
     runInlinePass(context.messageId);
   };
   const onMessageDeleted = (payload) => {
-    if (!isActivityForActiveChat(extractChatId(payload))) return;
+    if (!isActivityForActiveChat(extractChatId(payload)))
+      return;
     const context = readMessageContext(payload);
-    if (!context || !context.messageId) return;
+    if (!context || !context.messageId)
+      return;
     if (context.messageId === latestAssistantId) {
       latestAssistantId = null;
       latestAssistantTracked = false;
@@ -21215,14 +21257,17 @@ function setup(ctx) {
   };
   const generationStartedUnsub = ctx.events.on("GENERATION_STARTED", (payload) => {
     const chatId = extractChatId(payload) || currentChatId;
-    if (chatId) narrativeBusy.add(chatId);
+    if (chatId)
+      narrativeBusy.add(chatId);
     refreshManualButton();
   });
   const generationUnsub = ctx.events.on("GENERATION_ENDED", (payload) => {
     const chatId = extractChatId(payload) || currentChatId;
-    if (chatId) narrativeBusy.delete(chatId);
+    if (chatId)
+      narrativeBusy.delete(chatId);
     onEvent(payload);
-    if (chatId && chatId === currentChatId) requestLatestTracker(chatId, true);
+    if (chatId && chatId === currentChatId)
+      requestLatestTracker(chatId, true);
     refreshManualButton();
   });
   const messageUnsub = ctx.events.on("MESSAGE_SENT", onEvent);
@@ -21308,6 +21353,8 @@ function setup(ctx) {
       secondaryLLMMessageCount: Math.max(1, Math.min(50, Math.floor(Number(llmMsgCount?.value) || 5))),
       secondaryLLMTemperature: Math.max(0, Math.min(2, Number(llmTemp?.value) || 0.7)),
       secondaryLLMStripHTML: Boolean(llmStrip?.checked),
+      secondaryLLMIncludeCharacters: byId("sst-lumi-llm-characters")?.checked ?? config.secondaryLLMIncludeCharacters,
+      secondaryLLMIncludePersona: byId("sst-lumi-llm-persona")?.checked ?? config.secondaryLLMIncludePersona,
       fertilityCycleBias: FERTILITY_CYCLE_BIAS_VALUES.includes(cycleBiasSelect?.value || "") ? cycleBiasSelect.value : DEFAULT_CONFIG.fertilityCycleBias,
       typeSafeEnabled: Boolean(tsEnable?.checked),
       typeSafeApiKey: (tsKey?.value || "").trim(),
