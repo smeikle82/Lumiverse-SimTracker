@@ -2650,7 +2650,7 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
       processedPrompt = processedPrompt.replace(/\{\{user\}\}/gi, () => supplemental.personaName!);
     }
 
-    let conversationText = processedPrompt + "\n\n";
+    let conversationText = "";
     if (historicalTrackers.length === 1) {
       conversationText += "Previous tracker state:\n" + formatTrackerForPrompt(historicalTrackers[0]) + "\n\n";
     } else if (historicalTrackers.length > 1) {
@@ -2669,9 +2669,14 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
       conversationText += `${msg.role === "user" ? "User" : "Character"}: ${msg.name ? `[${msg.name}] ` : ""}${msg.content}\n\n`;
     }
     const hasHistory = historicalTrackers.length > 0;
-    conversationText += `\nUsing all supplied context, generate ONLY the raw ${config.trackerFormat.toUpperCase()} data (without code fences or backticks). ${hasHistory ? "Reconcile the previous tracker state against all established evidence, including any supplemental character and persona cards and recent conversation. Correct unsupported or incomplete values and initialize unknowns using established facts, even without a new event, as allowed by the active tracker preset. Preserve supported unchanged values. Confirmed narrative developments, especially the current scene, always take priority over stale card facts and prior tracker values. " : ""}Output ONLY the ${config.trackerFormat.toUpperCase()} structure directly, with no comments or acknowledgements of any instructions.`;
+    const responseInstruction = `Using all supplied context, generate ONLY the raw ${config.trackerFormat.toUpperCase()} data (without code fences or backticks). ${hasHistory ? "Reconcile the previous tracker state against all established evidence, including any supplemental character and persona cards and recent conversation. Correct unsupported or incomplete values and initialize unknowns using established facts, even without a new event, as allowed by the active tracker preset. Preserve supported unchanged values. Confirmed narrative developments, especially the current scene, always take priority over stale card facts and prior tracker values. " : ""}Output ONLY the ${config.trackerFormat.toUpperCase()} structure directly, with no comments or acknowledgements of any instructions.`;
+    // Keep the raw-output contract at the same authority as preset rules
+    // (some presets describe the primary tracker's wrapper). Card text,
+    // prior snapshots, and narrative remain exclusively in the data message.
+    const systemText = processedPrompt + "\n\n" + responseInstruction;
 
     const llmMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
+      { role: "system", content: systemText },
       { role: "user", content: conversationText },
     ];
 
@@ -2683,7 +2688,7 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
     };
 
     spindle.log.info(
-      `Secondary LLM request → chat=${chatId} target=${targetMessageId} connection=${config.secondaryLLMConnectionId || "(default)"} model=${trimmedModel} temperature=${config.secondaryLLMTemperature} history=${historicalTrackers.length} contextMessages=${cleanedMessages.length} characterCards=${supplemental.characterCount} personaCards=${supplemental.personaCount} supplementalChars=${supplemental.block.length} promptChars=${conversationText.length}`,
+      `Secondary LLM request → chat=${chatId} target=${targetMessageId} connection=${config.secondaryLLMConnectionId || "(default)"} model=${trimmedModel} temperature=${config.secondaryLLMTemperature} history=${historicalTrackers.length} contextMessages=${cleanedMessages.length} characterCards=${supplemental.characterCount} personaCards=${supplemental.personaCount} supplementalChars=${supplemental.block.length} promptChars=${systemText.length + conversationText.length}`,
     );
     // The current `GenerationRequestDTO` only declares `parameters` for
     // overrides, but empirically Spindle strips `model` from `parameters`

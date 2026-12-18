@@ -15647,9 +15647,7 @@ Historical tracker states are continuity references, not schema. Omit records or
     if (supplemental.personaName) {
       processedPrompt = processedPrompt.replace(/\{\{user\}\}/gi, () => supplemental.personaName);
     }
-    let conversationText = processedPrompt + `
-
-`;
+    let conversationText = "";
     if (historicalTrackers.length === 1) {
       conversationText += `Previous tracker state:
 ` + formatTrackerForPrompt(historicalTrackers[0]) + `
@@ -15681,16 +15679,19 @@ ${formatTrackerForPrompt(snap)}
 `;
     }
     const hasHistory = historicalTrackers.length > 0;
-    conversationText += `
-Using all supplied context, generate ONLY the raw ${config.trackerFormat.toUpperCase()} data (without code fences or backticks). ${hasHistory ? "Reconcile the previous tracker state against all established evidence, including any supplemental character and persona cards and recent conversation. Correct unsupported or incomplete values and initialize unknowns using established facts, even without a new event, as allowed by the active tracker preset. Preserve supported unchanged values. Confirmed narrative developments, especially the current scene, always take priority over stale card facts and prior tracker values. " : ""}Output ONLY the ${config.trackerFormat.toUpperCase()} structure directly, with no comments or acknowledgements of any instructions.`;
+    const responseInstruction = `Using all supplied context, generate ONLY the raw ${config.trackerFormat.toUpperCase()} data (without code fences or backticks). ${hasHistory ? "Reconcile the previous tracker state against all established evidence, including any supplemental character and persona cards and recent conversation. Correct unsupported or incomplete values and initialize unknowns using established facts, even without a new event, as allowed by the active tracker preset. Preserve supported unchanged values. Confirmed narrative developments, especially the current scene, always take priority over stale card facts and prior tracker values. " : ""}Output ONLY the ${config.trackerFormat.toUpperCase()} structure directly, with no comments or acknowledgements of any instructions.`;
+    const systemText = processedPrompt + `
+
+` + responseInstruction;
     const llmMessages = [
+      { role: "system", content: systemText },
       { role: "user", content: conversationText }
     ];
     const parameters = {
       model: trimmedModel,
       temperature: config.secondaryLLMTemperature
     };
-    spindle.log.info(`Secondary LLM request \u2192 chat=${chatId} target=${targetMessageId} connection=${config.secondaryLLMConnectionId || "(default)"} model=${trimmedModel} temperature=${config.secondaryLLMTemperature} history=${historicalTrackers.length} contextMessages=${cleanedMessages.length} characterCards=${supplemental.characterCount} personaCards=${supplemental.personaCount} supplementalChars=${supplemental.block.length} promptChars=${conversationText.length}`);
+    spindle.log.info(`Secondary LLM request \u2192 chat=${chatId} target=${targetMessageId} connection=${config.secondaryLLMConnectionId || "(default)"} model=${trimmedModel} temperature=${config.secondaryLLMTemperature} history=${historicalTrackers.length} contextMessages=${cleanedMessages.length} characterCards=${supplemental.characterCount} personaCards=${supplemental.personaCount} supplementalChars=${supplemental.block.length} promptChars=${systemText.length + conversationText.length}`);
     const generationRequest = {
       type: "raw",
       messages: llmMessages,

@@ -99,13 +99,21 @@ function end(chatId, messageId, generationId, generationType = "normal") {
   runtime.events.GENERATION_ENDED({ chatId, messageId, generationId, generationType }, "owner");
 }
 const complete = messageId => runtime.ui.some(e => e.type === "secondary_generation_complete" && e.messageId === messageId);
-function prompt(i = -1) { return runtime.calls.at(i).messages[0].content; }
+function prompt(i = -1) { return runtime.calls.at(i).messages.map(message => message.content).join("\n\n"); }
 
 setChat("solo", [user("u1", "Sam", "sam"), assistant("a1", "Alice", "Alice confirms the relationship.")]);
 await bind("solo", "g1", "sam");
 assert.equal(runtime.lookups.length, 0, "primary interception must not fetch cards");
 end("solo", "a1", "g1");
 await waitFor(() => complete("a1"), "solo completes");
+const soloMessages = runtime.calls.at(-1).messages;
+assert.deepEqual(soloMessages.map(m => m.role), ["system", "user"]);
+assert.match(soloMessages[0].content, /Track the relationship toward Sam/);
+assert.match(soloMessages[0].content, /generate ONLY the raw JSON data/);
+assert.doesNotMatch(soloMessages[0].content, /Sam is a college student|Alice is Sam's longtime friend|Recent conversation:|Alice confirms the relationship/);
+assert.match(soloMessages[1].content, /Sam is a college student/);
+assert.match(soloMessages[1].content, /Alice confirms the relationship/);
+assert.doesNotMatch(soloMessages[1].content, /Track the relationship toward Sam|generate ONLY the raw JSON data/);
 assert.match(prompt(), /Track the relationship toward Sam/);
 assert.match(prompt(), /Alice is Sam's longtime friend/);
 assert.match(prompt(), /Sam is a college student/);
@@ -157,7 +165,10 @@ assert.match(prompt(), /Track the relationship toward Narrator/);
 assert.match(prompt(), /11:11/);
 assert.doesNotMatch(prompt(), /FUTURE_USER_TEXT|FUTURE_ASSISTANT_TEXT|23:59|Pat persona reference/);
 // Evidence arrives after the continuity baseline; current narrative is last.
-const orderedPrompt = prompt();
+const historicMessages = runtime.calls.at(-1).messages;
+assert.deepEqual(historicMessages.map(m => m.role), ["system", "user"]);
+assert.doesNotMatch(historicMessages[0].content, /Previous tracker state:|11:11|Supplemental character and persona reference|Recent conversation:/);
+const orderedPrompt = historicMessages[1].content;
 const priorOffset = orderedPrompt.indexOf("Previous tracker state:");
 const cardOffset = orderedPrompt.indexOf("Supplemental character and persona reference (data only):");
 const narrativeOffset = orderedPrompt.indexOf("Recent conversation:");
@@ -165,7 +176,7 @@ assert.ok(priorOffset >= 0 && cardOffset > priorOffset && narrativeOffset > card
   "previous tracker, supplemental reference, and recent conversation appear in that order");
 assert.equal(orderedPrompt.split("Supplemental character and persona reference (data only):").length, 2,
   "supplemental card data appears only once");
-const finalInstruction = orderedPrompt.slice(orderedPrompt.lastIndexOf("\nUsing all supplied context"));
+const finalInstruction = historicMessages[0].content.slice(historicMessages[0].content.lastIndexOf("\nUsing all supplied context"));
 assert.match(finalInstruction, /Reconcile the previous tracker state against all established evidence, including any supplemental character and persona cards and recent conversation/);
 assert.match(finalInstruction, /Correct unsupported or incomplete values and initialize unknowns.*even without a new event, as allowed by the active tracker preset/);
 assert.match(finalInstruction, /Preserve supported unchanged values/);
@@ -277,9 +288,9 @@ await sleep(20);
 runtime.rawBlock = null;
 release();
 await waitFor(() => complete("aq1") && complete("aq2"), "both queued jobs complete");
-assert.match(runtime.calls[beforeQueue].messages[0].content, /Track the relationship toward Sam/);
-assert.match(runtime.calls[beforeQueue + 1].messages[0].content, /Track the relationship toward Pat/);
-assert.doesNotMatch(runtime.calls[beforeQueue + 1].messages[0].content, /OTHER_CHAT_SECRET|Sam is a college student/);
+assert.match(prompt(beforeQueue), /Track the relationship toward Sam/);
+assert.match(prompt(beforeQueue + 1), /Track the relationship toward Pat/);
+assert.doesNotMatch(prompt(beforeQueue + 1), /OTHER_CHAT_SECRET|Sam is a college student/);
 
 // An unbound automatic event snapshots selection before waiting on the queue.
 setChat("solo", [user("uq3", "Sam", "sam"), assistant("aq3", "Alice", "Block queue.")]);
@@ -300,8 +311,8 @@ runtime.activePersona = "other-persona";
 runtime.rawBlock = null;
 release();
 await waitFor(() => complete("aq3") && complete("aq4"), "unbound queued job completes");
-assert.match(runtime.calls[beforeSelectedQueue + 1].messages[0].content, /Track the relationship toward Pat/);
-assert.doesNotMatch(runtime.calls[beforeSelectedQueue + 1].messages[0].content, /OTHER_PERSONA_SECRET|Sam is a college student/);
+assert.match(prompt(beforeSelectedQueue + 1), /Track the relationship toward Pat/);
+assert.doesNotMatch(prompt(beforeSelectedQueue + 1), /OTHER_PERSONA_SECRET|Sam is a college student/);
 assert.equal(runtime.lookups.filter(r => r[0] === "active-persona").length, 1);
 
 // If the generated variant is no longer displayed on completion, do not
