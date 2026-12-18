@@ -1,4 +1,5 @@
 import { getTemplatePresetById, getTemplatePresets, mergeTemplatePresets, type TemplatePreset } from "./templatePresets";
+import { SecondaryGenerationIdentities, loadSupplementalContext, type GenerationIdentity } from "./secondaryContext";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 import {
   applyFastLaneAnswers,
@@ -70,6 +71,8 @@ type TrackerConfig = {
   secondaryLLMMessageCount: number;
   secondaryLLMTemperature: number;
   secondaryLLMStripHTML: boolean;
+  secondaryLLMIncludeCharacters: boolean;
+  secondaryLLMIncludePersona: boolean;
   fertilityCycleBias: FertilityCycleBias;
   typeSafeEnabled: boolean;
   typeSafeApiKey: string;
@@ -97,6 +100,8 @@ const DEFAULT_CONFIG: TrackerConfig = {
   secondaryLLMMessageCount: 5,
   secondaryLLMTemperature: 0.7,
   secondaryLLMStripHTML: true,
+  secondaryLLMIncludeCharacters: true,
+  secondaryLLMIncludePersona: true,
   fertilityCycleBias: "random",
   typeSafeEnabled: false,
   typeSafeApiKey: "",
@@ -1809,6 +1814,8 @@ async function loadConfig(userId: string): Promise<void> {
       secondaryLLMMessageCount: sanitizeMessageCount(parsed.secondaryLLMMessageCount),
       secondaryLLMTemperature: sanitizeTemperature(parsed.secondaryLLMTemperature),
       secondaryLLMStripHTML: sanitizeBool(parsed.secondaryLLMStripHTML, DEFAULT_CONFIG.secondaryLLMStripHTML),
+      secondaryLLMIncludeCharacters: sanitizeBool(parsed.secondaryLLMIncludeCharacters, DEFAULT_CONFIG.secondaryLLMIncludeCharacters),
+      secondaryLLMIncludePersona: sanitizeBool(parsed.secondaryLLMIncludePersona, DEFAULT_CONFIG.secondaryLLMIncludePersona),
       fertilityCycleBias: sanitizeFertilityCycleBias(parsed.fertilityCycleBias),
       typeSafeEnabled: sanitizeBool(parsed.typeSafeEnabled, DEFAULT_CONFIG.typeSafeEnabled),
       typeSafeApiKey: "", // resolved from the enclave below, never from disk
@@ -2295,9 +2302,18 @@ function pushMacroValues(): void {
 // the sidecar could finish.
 let secondaryGenerationChain: Promise<void> = Promise.resolve();
 const queuedSecondaryJobs = new Set<string>();
+const secondaryIdentities = new SecondaryGenerationIdentities();
 
-function enqueueSecondaryGeneration(chatId: string, messageId: string, replaceExisting = false): Promise<void> {
-  const key = `${chatId}::${messageId}`;
+type SecondaryJobScope = {
+  userId?: string | null;
+  identity?: GenerationIdentity;
+  target?: { content: string; swipe_id?: number };
+};
+
+function enqueueSecondaryGeneration(chatId: string, messageId: string, replaceExisting = false, scope: SecondaryJobScope = {}): Promise<void> {
+  // Capture the requesting user and swipe before waiting for the queue.
+  const job = { ...scope, userId: scope.userId ?? activeUserId };
+  const key = JSON.stringify([job.userId, chatId, messageId, job.target?.swipe_id ?? 0]);
   // Drop duplicate requests for the same (chat, message) while one is queued.
   // The in-flight job's pre-flight `extractTrackerPayloadFromMessage` check
   // would no-op anyway once the first run finishes, so this is just hygiene.
@@ -2305,7 +2321,7 @@ function enqueueSecondaryGeneration(chatId: string, messageId: string, replaceEx
   queuedSecondaryJobs.add(key);
   secondaryGenerationChain = secondaryGenerationChain
     .catch(() => undefined)
-    .then(() => generateTrackerWithSecondaryLLM(chatId, messageId, replaceExisting))
+    .then(() => generateTrackerWithSecondaryLLM(chatId, messageId, replaceExisting, job))
     .catch((err) => {
       spindle.log.error(`Queued secondary LLM generation failed: ${err instanceof Error ? err.message : String(err)}`);
     })
@@ -2354,7 +2370,7 @@ function describeRejectedModelGuidance(model: string): string {
  */
 async function commitTrackerAppend(
   chatId: string,
-  targetMessage: { id: string; content: string; index_in_chat?: number },
+  targetMessage: { id: string; content: string; index_in_chat?: number; swipe_id?: number },
   parsed: Record<string, unknown>,
   via: string,
   replaceExisting = false,
@@ -2368,7 +2384,7 @@ async function commitTrackerAppend(
   // Do not overwrite user edits or an intervening swipe while the secondary
   // request is in flight. The actual host update is then a single write.
   const latest = (await spindle.chat.getMessages(chatId)).find((message) => message.id === targetMessage.id);
-  if (!latest || latest.content !== targetMessage.content) {
+  if (!latest || latest.content !== targetMessage.content || (latest.swipe_id ?? 0) !== (targetMessage.swipe_id ?? 0)) {
     throw new Error("The target message changed during tracker generation; original content was preserved. Please retry.");
   }
   const trackerBlock = formatTrackerPayload(parsed, config.trackerFormat, config.codeBlockIdentifier);
@@ -2396,7 +2412,11 @@ async function commitTrackerAppend(
   }, activeUserId || undefined);
 }
 
-async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: string, replaceExisting = false): Promise<void> {
+async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: string, replaceExisting = false, job: SecondaryJobScope = {}): Promise<void> {
+  if (job.userId && loadedConfigUserId && job.userId !== loadedConfigUserId) {
+    spindle.log.warn("Secondary tracker skipped: requesting user changed while queued.");
+    return;
+  }
   if (!config.useSecondaryLLM) return;
   if (!hasPermission("generation")) {
     spindle.log.warn("Secondary LLM generation requires 'generation' permission");
@@ -2427,6 +2447,11 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
       spindle.sendToFrontend({ type: "secondary_generation_error", chatId, messageId: targetMessageId, message: "The target assistant message is no longer available." }, activeUserId || undefined);
       return;
     }
+    if (job.target && (targetMessage.content !== job.target.content || (targetMessage.swipe_id ?? 0) !== (job.target.swipe_id ?? 0))) {
+      spindle.log.warn("Secondary tracker skipped: target reply/swipe changed while queued.");
+      spindle.sendToFrontend({ type: "secondary_generation_skipped", chatId, messageId: targetMessageId }, job.userId || undefined);
+      return;
+    }
     if (!replaceExisting && extractTrackerPayloadFromMessage(targetMessage.content)) {
       spindle.sendToFrontend({ type: "secondary_generation_skipped", chatId, messageId: targetMessageId }, activeUserId || undefined);
       return;
@@ -2453,7 +2478,13 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
     const identifier = config.codeBlockIdentifier;
     const messageCount = config.secondaryLLMMessageCount;
 
-    const recentMessages = messages
+    // Both narrative and snapshots must end at this particular reply, even
+    // when future messages arrived while the job waited or an older reply
+    // is explicitly regenerated.
+    const targetIndex = messages.findIndex(m => m.id === targetMessageId);
+    const priorMessages = messages.slice(0, targetIndex);
+    const priorIds = new Set(priorMessages.map(m => m.id));
+    const recentMessages = messages.slice(0, targetIndex + 1)
       .filter((m) => m.role !== "system")
       .slice(-messageCount);
 
@@ -2471,14 +2502,14 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
     const historyLimit = Math.max(0, Math.min(10, retainSetting));
     let historicalTrackers = historyLimit === 0
       ? []
-      : getRecentChatTrackers(chatId, historyLimit, targetMessageId).map((entry) => entry.payload);
+      : getRecentChatTrackers(chatId, Number.MAX_SAFE_INTEGER, targetMessageId)
+        .filter(entry => priorIds.has(entry.messageId)).slice(-historyLimit).map(entry => entry.payload);
 
     if (historyLimit > 0 && historicalTrackers.length === 0) {
       // Fallback: scan the entire chat (not just the recentMessages window)
       // for tracker blocks embedded in message content.
-      const nonSystem = messages.filter((m) => m.role !== "system");
-      const targetIdx = nonSystem.findIndex((m) => m.id === targetMessageId);
-      const scanEnd = targetIdx >= 0 ? targetIdx : nonSystem.length;
+      const nonSystem = priorMessages.filter((m) => m.role !== "system");
+      const scanEnd = nonSystem.length;
       const found: string[] = [];
       for (let i = scanEnd - 1; i >= 0 && found.length < historyLimit; i -= 1) {
         const payload = extractTrackerPayloadFromMessage(nonSystem[i].content);
@@ -2585,10 +2616,31 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
       if (config.secondaryLLMStripHTML) {
         content = stripStructuralHTML(content);
       }
-      return { role: msg.role, content };
+      return { role: msg.role, name: typeof msg.name === "string" ? msg.name : "", content };
     });
 
+    const boundIdentity = job.identity ?? (job.userId
+      ? secondaryIdentities.forMessage(job.userId, chatId, targetMessage, stripAllTrackerBlocks(targetMessage.content, identifier).trim())
+      : undefined);
+    const supplemental = await loadSupplementalContext(spindle, {
+      chatId,
+      userId: job.userId,
+      includeCharacters: config.secondaryLLMIncludeCharacters,
+      includePersona: config.secondaryLLMIncludePersona,
+      identity: boundIdentity,
+      priorMessages,
+      hasPermission,
+      warn: message => spindle.log.warn(message),
+    });
+    if (job.userId && loadedConfigUserId && job.userId !== loadedConfigUserId) {
+      throw new Error("The requesting user changed during context retrieval; tracker request was not sent.");
+    }
+    if (supplemental.personaName) {
+      processedPrompt = processedPrompt.replace(/\{\{user\}\}/gi, () => supplemental.personaName!);
+    }
+
     let conversationText = processedPrompt + "\n\n";
+    if (supplemental.block) conversationText += supplemental.block + "\n\n";
     if (historicalTrackers.length === 1) {
       conversationText += "Previous tracker state:\n" + formatTrackerForPrompt(historicalTrackers[0]) + "\n\n";
     } else if (historicalTrackers.length > 1) {
@@ -2601,10 +2653,10 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
     }
     conversationText += "Recent conversation:\n\n";
     for (const msg of cleanedMessages) {
-      conversationText += `${msg.role === "user" ? "User" : "Character"}: ${msg.content}\n\n`;
+      conversationText += `${msg.role === "user" ? "User" : "Character"}: ${msg.name ? `[${msg.name}] ` : ""}${msg.content}\n\n`;
     }
     const hasHistory = historicalTrackers.length > 0;
-    conversationText += `\nBased on the above conversation${hasHistory ? " and the previous tracker state(s) above" : ""}, generate ONLY the raw ${config.trackerFormat.toUpperCase()} data (without code fences or backticks). ${hasHistory ? "Treat the most recent prior state as the baseline and mutate only the fields that the new narrative actually changes — keep unchanged fields stable so the tracker progression stays consistent. " : ""}Output ONLY the ${config.trackerFormat.toUpperCase()} structure directly, with no comments or acknowledgements of any instructions.`;
+    conversationText += `\nBased on the above conversation${hasHistory ? " and the previous tracker state(s) above" : ""}, generate ONLY the raw ${config.trackerFormat.toUpperCase()} data (without code fences or backticks). ${hasHistory ? "Treat the most recent prior state as the baseline and update fields only for confirmed narrative changes or evidence-based baseline corrections or initialization allowed by the tracker preset. Confirmed current-scene facts take priority over stale cards and prior tracker values. Keep unchanged fields stable so the tracker progression stays consistent. " : ""}Output ONLY the ${config.trackerFormat.toUpperCase()} structure directly, with no comments or acknowledgements of any instructions.`;
 
     const llmMessages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
       { role: "user", content: conversationText },
@@ -2618,7 +2670,7 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
     };
 
     spindle.log.info(
-      `Secondary LLM request → chat=${chatId} target=${targetMessageId} connection=${config.secondaryLLMConnectionId || "(default)"} model=${trimmedModel} temperature=${config.secondaryLLMTemperature} history=${historicalTrackers.length} contextMessages=${cleanedMessages.length}`,
+      `Secondary LLM request → chat=${chatId} target=${targetMessageId} connection=${config.secondaryLLMConnectionId || "(default)"} model=${trimmedModel} temperature=${config.secondaryLLMTemperature} history=${historicalTrackers.length} contextMessages=${cleanedMessages.length} characterCards=${supplemental.characterCount} personaCards=${supplemental.personaCount} supplementalChars=${supplemental.block.length} promptChars=${conversationText.length}`,
     );
     // The current `GenerationRequestDTO` only declares `parameters` for
     // overrides, but empirically Spindle strips `model` from `parameters`
@@ -2630,12 +2682,19 @@ async function generateTrackerWithSecondaryLLM(chatId: string, targetMessageId: 
       messages: llmMessages,
       parameters,
       connection_id: config.secondaryLLMConnectionId || undefined,
-      userId: activeUserId || undefined,
+      userId: job.userId || undefined,
       model: trimmedModel,
     };
     const result = await spindle.generate.raw(generationRequest as Parameters<typeof spindle.generate.raw>[0]);
+    if (job.userId && loadedConfigUserId && job.userId !== loadedConfigUserId) {
+      throw new Error("The requesting user changed during secondary generation; original tracker was preserved.");
+    }
 
     const resultObj = result as Record<string, unknown>;
+    const usage = resultObj.usage as { prompt_tokens?: unknown } | undefined;
+    if (typeof usage?.prompt_tokens === "number" && Number.isFinite(usage.prompt_tokens)) {
+      spindle.log.info(`Secondary LLM input tokens: ${usage.prompt_tokens} (provider-reported)`);
+    }
     const generatedText = typeof resultObj.content === "string" ? resultObj.content : "";
     if (!generatedText) {
       spindle.log.warn("Secondary LLM returned empty response");
@@ -2798,6 +2857,7 @@ function buildFirstMessageHint(bias: FertilityCycleBias): string {
 // this as the trigger to prime the side-channel for chats the extension
 // hasn't observed activity on yet (e.g. first generation after reload).
 spindle.on("GENERATION_STARTED", (payload: unknown, userId?: string) => {
+  secondaryIdentities.start(payload, userId ?? activeUserId);
   // This event identifies the chat being generated. Clear another chat's
   // macro *before* async configuration/history reads begin.
   const obj = payload && typeof payload === "object" ? payload as Record<string, unknown> : null;
@@ -2868,6 +2928,8 @@ spindle.on("GENERATION_ENDED", (payload: unknown, userId?: string) => {
   // Only a successful, persisted assistant generation may change a tracker.
   // Impersonation drafts have no messageId; persisted impersonations are user messages.
   const event = payload && typeof payload === "object" ? payload as Record<string, unknown> : null;
+  const eventUserId = userId ?? activeUserId;
+  const { identity, targetSwipeId } = secondaryIdentities.finish(event, eventUserId);
   if (!event || event.generationType === "impersonate" || event.impersonateDraft === true
     || event.error || event.errorCode || event.errorMessage
     || typeof event.messageId !== "string" || !event.messageId.trim()) return;
@@ -2882,7 +2944,7 @@ spindle.on("GENERATION_ENDED", (payload: unknown, userId?: string) => {
     const canCleanOutput = hasPermission("chat_mutation");
     if (!ctx.chatId || (!canCleanOutput && !config.useSecondaryLLM)) return;
 
-    let chatMessages: Array<{ id: string; role: "system" | "user" | "assistant"; content: string; index_in_chat?: number }>;
+    let chatMessages: Array<{ id: string; role: "system" | "user" | "assistant"; content: string; index_in_chat?: number; swipe_id?: number }>;
     try {
       chatMessages = await spindle.chat.getMessages(ctx.chatId);
     } catch {
@@ -2891,6 +2953,13 @@ spindle.on("GENERATION_ENDED", (payload: unknown, userId?: string) => {
 
     const latestAssistant = chatMessages.find((m) => m.id === event.messageId && m.role === "assistant");
     if (!latestAssistant) return;
+    // Nightly Lumiverse exposes the generation's streaming swipe ID at
+    // GENERATION_STARTED. If the user navigated to a different swipe before
+    // completion, never clean or append to that displayed variant.
+    if (targetSwipeId !== undefined && latestAssistant.swipe_id !== undefined && targetSwipeId !== latestAssistant.swipe_id) {
+      spindle.log.warn("Secondary tracker skipped: generated swipe is no longer displayed. Run Tracker on the desired swipe.");
+      return;
+    }
 
     // Defensive post-generation fallback. A model can still hallucinate the
     // historic heading despite clean input; remove only the legacy heading
@@ -2910,6 +2979,7 @@ spindle.on("GENERATION_ENDED", (payload: unknown, userId?: string) => {
       }
     }
 
+    if (identity) secondaryIdentities.remember(identity, latestAssistant, stripAllTrackerBlocks(latestAssistant.content, config.codeBlockIdentifier).trim());
     if (!config.useSecondaryLLM) return;
     if (!hasPermission("generation") || !canCleanOutput) return;
 
@@ -2933,7 +3003,11 @@ spindle.on("GENERATION_ENDED", (payload: unknown, userId?: string) => {
       }
     }
 
-    void enqueueSecondaryGeneration(ctx.chatId, latestAssistant.id);
+    void enqueueSecondaryGeneration(ctx.chatId, latestAssistant.id, false, {
+      userId: eventUserId,
+      identity,
+      target: { content: latestAssistant.content, swipe_id: latestAssistant.swipe_id },
+    });
   })();
 });
 
@@ -3325,6 +3399,7 @@ function tryRegisterInterceptor(): void {
 
   try {
     spindle.registerInterceptor(async (messages: any[], context: unknown) => {
+      secondaryIdentities.capture(context);
       const keepNewest = config.retainTrackerCount;
       if (keepNewest < 0) return messages;
       if (!Array.isArray(messages) || messages.length === 0) return messages;
@@ -3654,6 +3729,8 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
         secondaryLLMMessageCount: sanitizeMessageCount(incoming?.secondaryLLMMessageCount ?? config.secondaryLLMMessageCount),
         secondaryLLMTemperature: sanitizeTemperature(incoming?.secondaryLLMTemperature ?? config.secondaryLLMTemperature),
         secondaryLLMStripHTML: sanitizeBool(incoming?.secondaryLLMStripHTML ?? config.secondaryLLMStripHTML, config.secondaryLLMStripHTML),
+        secondaryLLMIncludeCharacters: sanitizeBool(incoming?.secondaryLLMIncludeCharacters ?? config.secondaryLLMIncludeCharacters, config.secondaryLLMIncludeCharacters),
+        secondaryLLMIncludePersona: sanitizeBool(incoming?.secondaryLLMIncludePersona ?? config.secondaryLLMIncludePersona, config.secondaryLLMIncludePersona),
         fertilityCycleBias: sanitizeFertilityCycleBias(incoming?.fertilityCycleBias ?? config.fertilityCycleBias),
         typeSafeEnabled: sanitizeBool(incoming?.typeSafeEnabled ?? config.typeSafeEnabled, config.typeSafeEnabled),
         typeSafeApiKey: sanitizeStr(incoming?.typeSafeApiKey ?? config.typeSafeApiKey, config.typeSafeApiKey),
@@ -3711,7 +3788,7 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
     const chatId = typeof message.chatId === "string" ? message.chatId : null;
     const messageId = typeof message.messageId === "string" ? message.messageId : null;
     if (chatId && messageId) {
-      void enqueueSecondaryGeneration(chatId, messageId);
+      void enqueueSecondaryGeneration(chatId, messageId, false, { userId });
     }
     return;
   }
@@ -3770,7 +3847,7 @@ spindle.onFrontendMessage(async (payload: unknown, userId: string) => {
       return;
     }
     spindle.log.info(`${isLatestReplyAction ? "Latest-reply tracker" : "Regenerate"}: queuing replace-on-success for message ${target.id} in chat ${chatId}`);
-    void enqueueSecondaryGeneration(chatId, target.id, true);
+    void enqueueSecondaryGeneration(chatId, target.id, true, { userId, target: { content: target.content, swipe_id: target.swipe_id } });
     return;
   }
 

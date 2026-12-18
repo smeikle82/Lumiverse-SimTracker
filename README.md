@@ -1,3 +1,5 @@
+> **v1.6.0:** Secondary-only generation can include active RP character cards and persona context, independently configurable and enabled by default. Confirmed scene events override static reference facts; prior trackers remain continuity references. World Info and Group Context Manager integration are not included.
+
 > **v1.5.5:** When Action Resolver and SimTracker both attach controls to the same message, their buttons now share a right-aligned, wrapping row (Resolve Actions first). Each extension remains independent, and a lone button keeps its existing alignment. No tracker or resolver generation behavior has changed.
 
 > **v1.5.4:** SimTracker now has a dedicated **Tracker** drawer tab (activity icon). Configuration falls back to Extensions settings on hosts without drawer registration. With secondary generation enabled, a configurable Generate/Regenerate Tracker button appears on the latest assistant message, even when newer user messages exist. It uses the same secondary LLM settings and safe replacement path as the existing manual controls. Disable **Show manual tracker button in chat** and save settings to hide it. Tracker cards and their configured positions are unchanged.
@@ -50,6 +52,17 @@ The canonical format is an **XML tag** in the assistant's reply:
 ```
 
 The `type` attribute matches your configured code-block identifier (default: `sim`). YAML is accepted inside the tag as well as JSON. The backend tolerates and migrates older formats (legacy flat maps like `{ "Alice": { ... } }` and hidden-div wrappers) automatically.
+
+### Secondary LLM context
+
+Under **Secondary LLM Generation**, enable or disable **Include Character Context** and **Include Persona Context** separately. Both are on by default. Grant the new `characters` and `personas` permissions when Lumiverse requests them.
+
+- Solo chats include the RP character; group chats include unmuted member cards (duplicate IDs removed). Each card contributes its name, description, personality and scenario only. Cards named Narrator or explicitly tagged Utility/Narrator are excluded. Known `{{char}}` and confirmed `{{user}}` identity references are resolved without expanding arbitrary macros.
+- Persona information uses the host-bound generation persona ID, captured through the existing interceptor, not the frontend's globally active persona. A Narrator persona is explicitly identified as non-playable. For manual runs on older replies without a retained generation binding, an explicitly attributed preceding user message can provide historical persona reference; it does not prove the active persona, and the preset's `{{user}}` is not guessed. Unavailable sources are omitted with a backend warning.
+- Confirmed current-scene facts take precedence over both cards and tracker snapshots; static facts supplement rather than reset narrative progression. Output still follows the selected preset.
+- Automatic and manual generation end conversation and historical tracker context at the target reply. Stale queued swipe jobs and replies changed during tracking are skipped or rejected rather than overwriting a different swipe. On hosts exposing the target swipe ID, navigation away from a generated variant also skips automatic tracking; use Run Tracker on the desired variant.
+- No additional LLM calls, entire lorebooks, World Info, summary dependency or token budget are introduced. Secondary request logs include card counts, supplemental and total prompt character counts, and provider-reported input tokens if available.
+- Optional TypeSafe fast lanes continue to skip the full secondary LLM when their existing gate or quick append handles a turn; card context is only supplied to the full secondary LLM.
 
 ### Slash commands
 - `/sst-add` — insert a tracker tag into the latest assistant message.
