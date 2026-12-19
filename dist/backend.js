@@ -7288,9 +7288,9 @@ function isNode(node) {
 var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
 
 // node_modules/yaml/browser/dist/visit.js
-var BREAK = Symbol("break visit");
-var SKIP = Symbol("skip children");
-var REMOVE = Symbol("remove node");
+var BREAK = /* @__PURE__ */ Symbol("break visit");
+var SKIP = /* @__PURE__ */ Symbol("skip children");
+var REMOVE = /* @__PURE__ */ Symbol("remove node");
 function visit(node, visitor) {
   const visitor_ = initVisitor(visitor);
   if (isDocument(node)) {
@@ -7905,7 +7905,7 @@ function createNode(value, tagName, ctx) {
         ref.node = node;
       return node;
     }
-    tagObj = value instanceof Map ? schema[MAP] : (Symbol.iterator in Object(value)) ? schema[SEQ] : schema[MAP];
+    tagObj = value instanceof Map ? schema[MAP] : Symbol.iterator in Object(value) ? schema[SEQ] : schema[MAP];
   }
   if (onTagObj) {
     onTagObj(tagObj);
@@ -11699,9 +11699,9 @@ ${end.comment}` : end.comment;
   }
 }
 // node_modules/yaml/browser/dist/parse/cst-visit.js
-var BREAK2 = Symbol("break visit");
-var SKIP2 = Symbol("skip children");
-var REMOVE2 = Symbol("remove item");
+var BREAK2 = /* @__PURE__ */ Symbol("break visit");
+var SKIP2 = /* @__PURE__ */ Symbol("skip children");
+var REMOVE2 = /* @__PURE__ */ Symbol("remove item");
 function visit2(cst, visitor) {
   if ("type" in cst && cst.type === "document")
     cst = { start: cst.start, value: cst.value };
@@ -15249,36 +15249,6 @@ var onTrackerSwipe = (payload, userId) => {
 };
 spindle.on("MESSAGE_SWIPED", onTrackerSwipe);
 spindle.on("SWIPE_EDITED", onTrackerSwipe);
-spindle.on("MESSAGE_TAG_INTERCEPTED", (payload, userId) => {
-  (async () => {
-    await ensureConfigForUser(userId);
-    if (!payload || typeof payload !== "object")
-      return;
-    const obj = payload;
-    const tagName = typeof obj.tagName === "string" ? sanitizeTagName(obj.tagName) : "";
-    if (tagName !== sanitizeTagName(config.trackerTagName))
-      return;
-    const attrs = obj.attrs && typeof obj.attrs === "object" ? obj.attrs : {};
-    const tagType = sanitizeIdentifier(typeof attrs.type === "string" ? attrs.type : "");
-    if (tagType && tagType !== sanitizeIdentifier(config.codeBlockIdentifier))
-      return;
-    const content = typeof obj.content === "string" ? obj.content.trim() : "";
-    if (!content)
-      return;
-    const isStreaming = obj.isStreaming === true;
-    if (isStreaming)
-      return;
-    const chatId = typeof obj.chatId === "string" ? obj.chatId : null;
-    const messageId = typeof obj.messageId === "string" ? obj.messageId : null;
-    const history = getChatTrackerHistory(chatId);
-    const latest = history[history.length - 1];
-    if (!latest || latest.messageId !== messageId || (latest.sourcePayload ?? latest.payload) === content)
-      return;
-    recordChatTracker(chatId, messageId, content, latest.index);
-    syncTrackerMacroIfActive(chatId);
-    await trackEvent("sst.tracker.detected", { identifier: config.codeBlockIdentifier, source: "message_tag_intercepted" });
-  })();
-});
 spindle.registerMacro({
   name: "sim_format",
   category: "extension:silly_sim_tracker",
