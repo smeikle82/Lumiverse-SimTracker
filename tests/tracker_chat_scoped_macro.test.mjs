@@ -26,7 +26,13 @@ globalThis.spindle = {
   frontendCapabilities:{declare(){}},
   log:{info(){},warn(){},error(){ }},
   permissions:{async getGranted(){return perms;},onChanged(){},onDenied(){}},
-  on(event,cb){runtime.events[event]=cb;}, onFrontendMessage(cb){runtime.frontend=cb;},
+  on(event,cb){
+    // Model the extension-visible lifecycle events used by SimTracker.
+    assert.ok(['MESSAGE_SENT','MESSAGE_EDITED','MESSAGE_SWIPED','SWIPE_EDITED',
+      'MESSAGE_DELETED','GENERATION_STARTED','GENERATION_ENDED','CHAT_SWITCHED'].includes(event),
+      'Unexpected or non-public Spindle event: '+event);
+    runtime.events[event]=cb;
+  }, onFrontendMessage(cb){runtime.frontend=cb;},
   registerMacro(){}, updateMacroValue(key,value){runtime.macros.set(key,value);}, registerInterceptor(){},
   sendToFrontend(msg){runtime.responses.push(msg);},
   host:{capabilities:{}},
@@ -117,4 +123,13 @@ runtime.events.MESSAGE_EDITED({chatId:'A',messageId:'a-msg',content:tag('WrongCh
 await sleep(30);
 assert.match(macro(),/Bob/);
 assert.doesNotMatch(macro(),/WrongChat/);
-console.log('Chat-scoped macro tests passed: switch, empty, slow hydrate, delayed secondary, edit, swipe, delete, background event.');
+// A persisted message is sufficient to discover a new tracker without any
+// notification from the frontend tag interceptor.
+switchTo('C');
+await sleep(25);
+const sent = {id:'c-assistant',role:'assistant',index_in_chat:1,content:tag('CanonicalCarol')};
+chats.C.push(sent);
+runtime.events.MESSAGE_SENT({chatId:'C',message:sent},'macro-user');
+await waitUntil(()=>macro().includes('CanonicalCarol'),'canonical message sync');
+assert.equal(Object.hasOwn(runtime.events,'MESSAGE_TAG_INTERCEPTED'),false);
+console.log('Chat-scoped macro tests passed: public event subscriptions, message sent, switch, empty, slow hydrate, delayed secondary, edit, swipe, delete, background event.');

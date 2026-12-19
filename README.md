@@ -1,3 +1,5 @@
+> **v1.6.6:** Compatibility cleanup for Lumiverse's restricted Spindle event API. Removes the obsolete backend tag-interception subscription; canonical message events and direct tracker commits continue to maintain tracker history. Frontend tracker rendering and secondary generation are unchanged.
+
 > **v1.6.5:** Secondary-only generation can include active RP character cards and persona context, independently configurable and enabled by default. Confirmed scene events override static reference facts; prior trackers remain continuity references. World Info and Group Context Manager integration are not included.
 
 > **v1.5.5:** When Action Resolver and SimTracker both attach controls to the same message, their buttons now share a right-aligned, wrapping row (Resolve Actions first). Each extension remains independent, and a lone button keeps its existing alignment. No tracker or resolver generation behavior has changed.

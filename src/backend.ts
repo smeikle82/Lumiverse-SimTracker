@@ -546,10 +546,10 @@ function readMessageContext(payload: unknown): MessageContext {
 // Maintains a backend-owned record of every tracker payload the extension
 // has seen in each chat, keyed by message id. Populated from:
 //   1. MESSAGE_SENT / MESSAGE_EDITED / swipe events — canonical active text.
-//   2. MESSAGE_TAG_INTERCEPTED — updates to an already selected tracker.
-//   3. rehydrateChatTrackerHistory — initial scan of the current chat
-//      on demand, so history is populated even for chats the extension
-//      wasn't active in when the message was originally generated.
+//   2. Direct tracker commits from secondary generation and tracker commands.
+//   3. rehydrateChatTrackerHistory — on-demand reads of canonical chat history,
+//      including chats the extension wasn't active in when generated.
+// Frontend tag interception is presentation-only, not a history source.
 
 function ensureTrackerHistoryScope(): string {
   const scope = JSON.stringify([loadedConfigUserId, config.trackerTagName, config.codeBlockIdentifier]);
@@ -2070,41 +2070,6 @@ const onTrackerSwipe = (payload: unknown, userId?: string) => {
 spindle.on("MESSAGE_SWIPED", onTrackerSwipe);
 spindle.on("SWIPE_EDITED", onTrackerSwipe);
 
-spindle.on("MESSAGE_TAG_INTERCEPTED", (payload: unknown, userId?: string) => {
-  void (async () => {
-    await ensureConfigForUser(userId);
-    if (!payload || typeof payload !== "object") return;
-    const obj = payload as Record<string, unknown>;
-    const tagName = typeof obj.tagName === "string" ? sanitizeTagName(obj.tagName) : "";
-    if (tagName !== sanitizeTagName(config.trackerTagName)) return;
-
-    const attrs = obj.attrs && typeof obj.attrs === "object" ? (obj.attrs as Record<string, unknown>) : {};
-    const tagType = sanitizeIdentifier(typeof attrs.type === "string" ? attrs.type : "");
-    if (tagType && tagType !== sanitizeIdentifier(config.codeBlockIdentifier)) return;
-
-    const content = typeof obj.content === "string" ? obj.content.trim() : "";
-    if (!content) return;
-
-    const isStreaming = obj.isStreaming === true;
-    // Skip mid-stream fragments — they're usually incomplete tracker payloads
-    // and would overwrite the last good record with a partial one. The final
-    // completed tag is delivered with isStreaming=false (or via MESSAGE_SENT /
-    // MESSAGE_EDITED as a fallback).
-    if (isStreaming) return;
-
-    const chatId = typeof obj.chatId === "string" ? obj.chatId : null;
-    const messageId = typeof obj.messageId === "string" ? obj.messageId : null;
-    // Historical mounts are display activity, not new tracker history.
-    // Canonical MESSAGE_* events and the read-only scan discover new entries.
-    const history = getChatTrackerHistory(chatId);
-    const latest = history[history.length - 1];
-    if (!latest || latest.messageId !== messageId || (latest.sourcePayload ?? latest.payload) === content) return;
-    recordChatTracker(chatId, messageId, content, latest.index);
-    syncTrackerMacroIfActive(chatId);
-    await trackEvent("sst.tracker.detected", { identifier: config.codeBlockIdentifier, source: "message_tag_intercepted" });
-  })();
-});
-
 spindle.registerMacro({
   name: "sim_format",
   category: "extension:silly_sim_tracker",
@@ -2132,9 +2097,9 @@ spindle.registerMacro({
 /**
  * Rewrite any instructions in the preset's sysPrompt that would lead the
  * LLM to emit a markdown code fence (e.g. ```sim ... ```) for tracker
- * data. The frontend's MESSAGE_TAG_INTERCEPTED path only fires on the
- * configured XML tag, so a fenced block silently bypasses tracker
- * capture, side-channel history, and secondary-LLM plumbing.
+ * data. Frontend tag interception renders the configured XML wrapper,
+ * not legacy Markdown fences. The backend can read legacy fences, but
+ * new tracker output should consistently use the configured tag.
  *
  * Three passes, each targeting a different way the fence format leaks in:
  *   1. `\`\`\`<identifier> ... \`\`\`` fences — authors copy/paste these
